@@ -474,3 +474,23 @@ html{scroll-padding-top:12px}
 
 /* North-east arrow icons: crisp, bold, text-coloured glyphs on every platform. */
 .arrow-ne{width:1em;height:1em;display:inline-block;vertical-align:-.12em;overflow:visible;flex:0 0 auto}
+
+/* Final mobile override: make the contact numbers unmistakable at phone width. */
+@media (max-width: 640px) {
+  .ticket-contact-list article {
+    row-gap: 18px;
+  }
+
+  .ticket-contact-list strong {
+    width: 100%;
+    color: #171612;
+    font-family: Arial, sans-serif !important;
+    font-size: clamp(30px, 8vw, 38px) !important;
+    font-weight: 900 !important;
+    line-height: 1.2 !important;
+    letter-spacing: 0.02em !important;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

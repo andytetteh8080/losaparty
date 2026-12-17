@@ -315,23 +315,33 @@ const server = createServer(async (req, res) => {
       const safeEmail = escapeHtml(email);
       const safeId = /^[A-Za-z0-9-]{12,80}$/.test(submissionId) ? submissionId : randomBytes(16).toString('hex');
       const adminEmail = process.env.FORM_NOTIFICATION_EMAIL || 'infoleratoparty@gmail.com';
-      await sendResendEmail({
-        to:adminEmail,
-        replyTo:email,
-        subject:'New Great Leraticans reunion interest',
-        text:['New reunion interest form submission','Name: ' + name,'Year / class: ' + (year || 'Not provided'),'Email: ' + email,'Interested in: ' + interest].join('\n'),
-        html:'<main style="font:16px Arial,sans-serif;color:#171612"><p>NEW GREAT LERATICANS REUNION INTEREST</p><h1>' + safeName + '</h1><p><b>Year / class:</b> ' + safeYear + '</p><p><b>Email:</b> ' + safeEmail + '</p><p><b>Interested in:</b> ' + safeInterest + '</p></main>',
-        idempotencyKey:'great-leraticans-interest-admin/' + safeId
-      });
-      await sendResendEmail({
-        to:email,
-        replyTo:adminEmail,
-        subject:'We received your Great Leraticans reunion interest',
-        text:'Hello ' + name + ',\n\nThanks for raising your hand. We received your interest in: ' + interest + '. We will share reunion updates when details are ready.\n\nGreat Leraticans',
-        html:'<main style="font:16px Arial,sans-serif;color:#171612"><p>GREAT LERATICANS</p><h1>Thanks for raising your hand, ' + safeName + '.</h1><p>We received your interest in <b>' + safeInterest + '</b>. We will share reunion updates when details are ready.</p></main>',
-        idempotencyKey:'great-leraticans-interest-confirmation/' + safeId
-      });
-      return sendJson(res, 200, { submitted:true, confirmationSent:true });
+      let confirmationSent = false;
+      try {
+        await sendResendEmail({
+          to:adminEmail,
+          replyTo:email,
+          subject:'New Great Leraticans reunion interest',
+          text:['New reunion interest form submission','Name: ' + name,'Year / class: ' + (year || 'Not provided'),'Email: ' + email,'Interested in: ' + interest].join('\n'),
+          html:'<main style="font:16px Arial,sans-serif;color:#171612"><p>NEW GREAT LERATICANS REUNION INTEREST</p><h1>' + safeName + '</h1><p><b>Year / class:</b> ' + safeYear + '</p><p><b>Email:</b> ' + safeEmail + '</p><p><b>Interested in:</b> ' + safeInterest + '</p></main>',
+          idempotencyKey:'great-leraticans-interest-admin/' + safeId
+        });
+      } catch (error) {
+        console.error('Reunion interest admin email failed:', error.message);
+      }
+      try {
+        await sendResendEmail({
+          to:email,
+          replyTo:adminEmail,
+          subject:'We received your Great Leraticans reunion interest',
+          text:'Hello ' + name + ',\n\nThanks for raising your hand. We received your interest in: ' + interest + '. We will share reunion updates when details are ready.\n\nGreat Leraticans',
+          html:'<main style="font:16px Arial,sans-serif;color:#171612"><p>GREAT LERATICANS</p><h1>Thanks for raising your hand, ' + safeName + '.</h1><p>We received your interest in <b>' + safeInterest + '</b>. We will share reunion updates when details are ready.</p></main>',
+          idempotencyKey:'great-leraticans-interest-confirmation/' + safeId
+        });
+        confirmationSent = true;
+      } catch (error) {
+        console.error('Reunion interest confirmation email failed:', error.message);
+      }
+      return sendJson(res, 200, { submitted:true, confirmationSent });
     }
     if (url.pathname === '/api/paystack/initialize' && req.method === 'POST') {
       if (!hasPaystackSecret()) return sendJson(res, 503, { error:'Paystack checkout needs a server secret key.' });

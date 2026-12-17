@@ -337,8 +337,7 @@ html{scroll-padding-top:12px}
   .pass-card .pass-button{width:min(225px,100%);font-size:7.5px}
 }
 
-/* Mobile ticket pages: quiet divider rules and touch-friendly motion. */
-@keyframes mobile-rise-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+/* Mobile ticket pages: quiet divider rules, scroll reveal and touch-friendly motion. */
 @media(max-width:760px){
   .ticket-shop .ticket-event-details{border:0}
   .ticket-shop .ticket-type-row{border:0}
@@ -347,22 +346,16 @@ html{scroll-padding-top:12px}
   .purchase-page:not(.ticket-issued) .checkout-order-event{border:0;background:#ffffff0c}
   .purchase-page:not(.ticket-issued) .checkout-summary-line{border:0}
 
-  .hero-content,.gathering-title,.album-grid .album,.experience-head,.experience-card,.join-heading,.join-side,.giveback-content,.footer-content>.footer-brand,.footer-content>.footer-tickets,.footer-content>.footer-explore,.footer-content>.footer-contact{animation:mobile-rise-in .48s cubic-bezier(.2,.7,.2,1) both}
-  .album-grid .album:nth-child(2),.experience-card:nth-child(2),.pass-grid .pass-card:nth-child(2){animation-delay:.08s}
-  .album-grid .album:nth-child(3),.experience-card:nth-child(3){animation-delay:.15s}
-  .pass-grid .pass-card{animation:mobile-rise-in .46s cubic-bezier(.2,.7,.2,1) both}
-  .ticket-product-info,.ticket-event-details,.ticket-selection-form,.ticket-shop-help{animation:mobile-rise-in .5s cubic-bezier(.2,.7,.2,1) both}
-  .ticket-event-details{animation-delay:.06s}
-  .ticket-selection-form{animation-delay:.12s}
-  .ticket-type-row,.ticket-continue,.checkout-heading,.checkout-order-summary,.checkout-contact-card,.ticket-confirmation{animation:mobile-rise-in .48s cubic-bezier(.2,.7,.2,1) both}
-  .checkout-order-summary{animation-delay:.04s}
-  .checkout-contact-card{animation-delay:.12s}
-  .pass-card .pass-button,.ticket-continue,.purchase-checkout,.ticket-quantity button,.footer-view-tickets{transition:transform .16s ease,filter .16s ease,background-color .16s ease}
-  .pass-card .pass-button:active,.ticket-continue:active,.purchase-checkout:active,.ticket-quantity button:active,.footer-view-tickets:active{transform:scale(.975);filter:brightness(.94)}
+  /* Scroll-reveal: sections and cards animate as they come into view (see reveal.js). */
+  .reveal{opacity:0;transform:translateY(26px);transition:opacity .6s cubic-bezier(.2,.7,.2,1),transform .62s cubic-bezier(.2,.7,.2,1)}
+  .reveal.is-revealed{opacity:1;transform:translateY(0)}
+
+  .pass-card .pass-button,.ticket-continue,.purchase-checkout,.ticket-quantity button,.footer-view-tickets,.hero-button,.album-foot,.album-tracks span{transition:transform .16s ease,filter .16s ease,background-color .16s ease}
+  .pass-card .pass-button:active,.ticket-continue:active,.purchase-checkout:active,.ticket-quantity button:active,.footer-view-tickets:active,.hero-button:active,.album-foot:active{transform:scale(.975);filter:brightness(.94)}
 }
 @media(prefers-reduced-motion:reduce){
-  .hero-content,.gathering-title,.album-grid .album,.experience-head,.experience-card,.join-heading,.join-side,.giveback-content,.footer-content>.footer-brand,.footer-content>.footer-tickets,.footer-content>.footer-explore,.footer-content>.footer-contact,.pass-grid .pass-card,.ticket-product-info,.ticket-event-details,.ticket-selection-form,.ticket-shop-help,.ticket-type-row,.ticket-continue,.checkout-heading,.checkout-order-summary,.checkout-contact-card,.ticket-confirmation{animation:none!important}
-  .pass-card .pass-button,.ticket-continue,.purchase-checkout,.ticket-quantity button,.footer-view-tickets{transition:none!important}
+  .reveal{opacity:1!important;transform:none!important;transition:none!important}
+  .pass-card .pass-button,.ticket-continue,.purchase-checkout,.ticket-quantity button,.footer-view-tickets,.hero-button,.album-foot{transition:none!important}
 }
 
 /* Mobile footer: remove divider lines while retaining spacing and hierarchy. */
@@ -378,46 +371,18 @@ html{scroll-padding-top:12px}
   .ticket-contact-list strong {
     display: block;
     width: 100%;
-    font-family: var(--sans);
-    font-size: clamp(25px, 7vw, 32px) !important;
+    color: #171612;
+    font-family: var(--display);
+    font-size: clamp(34px, 11vw, 50px) !important;
     font-weight: 800;
-    line-height: 1.2;
-    letter-spacing: 0 !important;
+    line-height: 1.08;
+    letter-spacing: -.02em !important;
     font-variant-numeric: tabular-nums;
   }
 
   .ticket-contact-list a span {
-    position: relative;
-    display: inline-block;
-    flex: 0 0 14px;
-    width: 14px;
-    height: 14px;
-    overflow: hidden;
-    font-size: 0;
-    line-height: 0;
-  }
-
-  .ticket-contact-list a span::before {
-    position: absolute;
-    top: 1px;
-    right: 1px;
-    width: 6px;
-    height: 6px;
-    border-top: 2px solid currentColor;
-    border-right: 2px solid currentColor;
-    content: "";
-  }
-
-  .ticket-contact-list a span::after {
-    position: absolute;
-    top: 6px;
-    right: 1px;
-    width: 11px;
-    height: 2px;
-    background: currentColor;
-    content: "";
-    transform: rotate(-45deg);
-    transform-origin: right center;
+    font-size: 15px;
+    line-height: 1;
   }
 }
 
@@ -457,4 +422,29 @@ html{scroll-padding-top:12px}
   .footer-view-tickets{background:#2d8c54;color:#fff;border:0}
   .footer-view-tickets span{color:#fff}
   .footer-view-tickets:hover,.footer-view-tickets:active{background:#257347;color:#fff}
+}
+
+/* Force text (not colour-emoji) presentation for arrow glyphs on every platform. */
+:root{font-variant-emoji:text}
+
+/* Arrows stand alone: drop the badge/circle behind the glyph and make the arrow bold. */
+.hero-button b,
+.pass-card .pass-button b,
+.pass-card.supporter .pass-button b{width:auto;height:auto;min-width:0;border-radius:0;background:none;font-weight:800}
+.top-ticket span,
+.nav-view-tickets b,
+.album-foot b,
+.guess-button span,
+.hero-button b,
+.callout-button b,
+.giveback-button b,
+.pass-button b,
+.contact-rows button i,
+.ticket-contact-list a span,
+.submit-button span,
+.footer-view-tickets span{font-weight:800}
+
+/* Mobile "help make it happen" rows: drop the horizontal arrow next to the label. */
+@media(max-width:760px){
+  .contact-rows button i{display:none}
 }

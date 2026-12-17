@@ -27,7 +27,7 @@ joinForm.addEventListener('submit',async event=>{
     })});
     const result=await response.json();
     if(!response.ok)throw new Error(result.error||'Your details could not be sent. Please try again.');
-    joinMessage.textContent='Thanks for raising your hand. Your interest has been sent, and a confirmation is on its way to your email.';
+    joinMessage.textContent=result.confirmationSent?'Thanks for raising your hand. Your interest has been sent, and a confirmation is on its way to your email.':'Thanks for raising your hand. Your interest has reached the Lerato team.';
     joinForm.reset();
     joinSubmissionId='';
   }catch(error){
@@ -45,14 +45,32 @@ const heroPhotos={
 };
 Object.values(heroPhotos).forEach(src=>{const image=new Image();image.src=src});
 const heroTriggers=[...document.querySelectorAll('[data-hero-image]')];
+const heroOrder=['great','back','together'];
+const heroMobileQuery=window.matchMedia?.('(max-width:760px)');
+let heroRotationTimer=null;
+let heroRotationIndex=0;
 function showHeroPhoto(key){if(!heroImageSwitch||!heroPhotos[key])return;heroImageSwitch.style.backgroundImage=`url("${heroPhotos[key]}")`;document.querySelector('.hero')?.setAttribute('data-photo-active','true');heroTriggers.forEach(button=>button.classList.toggle('is-active',button.dataset.heroImage===key))}
 function resetHeroPhoto(){document.querySelector('.hero')?.removeAttribute('data-photo-active');heroTriggers.forEach(button=>button.classList.remove('is-active'))}
+function stopHeroRotation(){if(heroRotationTimer!==null){clearInterval(heroRotationTimer);heroRotationTimer=null}}
+function startHeroRotation(){stopHeroRotation();heroRotationTimer=setInterval(()=>{showHeroPhoto(heroOrder[heroRotationIndex]);heroRotationIndex=(heroRotationIndex+1)%heroOrder.length},10000)}
+function syncHeroRotation(){if(heroMobileQuery?.matches&&heroImageSwitch)startHeroRotation();else stopHeroRotation()}
 heroTriggers.forEach(trigger=>{
-  trigger.addEventListener('pointerenter',()=>showHeroPhoto(trigger.dataset.heroImage));
-  trigger.addEventListener('focus',()=>showHeroPhoto(trigger.dataset.heroImage));
-  trigger.addEventListener('pointerleave',event=>{if(!event.relatedTarget?.closest?.('[data-hero-image]'))resetHeroPhoto()});
-  trigger.addEventListener('blur',event=>{if(!event.relatedTarget?.closest?.('[data-hero-image]'))resetHeroPhoto()});
+  const activate=()=>{
+    const index=heroOrder.indexOf(trigger.dataset.heroImage);
+    if(index>-1)heroRotationIndex=(index+1)%heroOrder.length;
+    showHeroPhoto(trigger.dataset.heroImage);
+    if(heroMobileQuery?.matches)startHeroRotation();
+  };
+  trigger.addEventListener('pointerenter',activate);
+  trigger.addEventListener('focus',activate);
+  trigger.addEventListener('click',activate);
+  trigger.addEventListener('pointerleave',event=>{if(heroMobileQuery?.matches)return;if(!event.relatedTarget?.closest?.('[data-hero-image]'))resetHeroPhoto()});
+  trigger.addEventListener('blur',event=>{if(heroMobileQuery?.matches)return;if(!event.relatedTarget?.closest?.('[data-hero-image]'))resetHeroPhoto()});
 });
+if(heroImageSwitch&&heroMobileQuery){
+  heroMobileQuery.addEventListener?.('change',syncHeroRotation);
+  syncHeroRotation();
+}
 
 
 

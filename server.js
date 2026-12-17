@@ -31,6 +31,59 @@ const contentTypes = {
   '.webp':'image/webp', '.ico':'image/x-icon'
 };
 
+/* Sent on every response: no referrer leakage, no clickjacking, no MIME sniffing, locked-down sources. */
+const securityHeaders = {
+  'Referrer-Policy':'no-referrer',
+  'X-Content-Type-Options':'nosniff',
+  'X-Frame-Options':'SAMEORIGIN',
+  'Strict-Transport-Security':'max-age=31536000; includeSubDomains',
+  'Permissions-Policy':'geolocation=(), microphone=(), camera=()',
+  'Content-Security-Policy':[
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "form-action 'self'",
+    "img-src 'self' data: blob: https://images.unsplash.com https://i.pinimg.com https://ghanaremembers.com https://*.paystack.co",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' data: https://fonts.gstatic.com",
+    "script-src 'self' 'unsafe-inline' https://js.paystack.co https://*.paystack.co https://*.paystack.com https://paystack.com",
+    "frame-src https://*.paystack.co https://*.paystack.com https://paystack.com",
+    "connect-src 'self' https://*.paystack.co https://*.paystack.com https://paystack.com",
+    "manifest-src 'self'"
+  ].join('; ')
+};
+
+/* Server-side files that must never be downloadable from the public site. */
+const privatePaths = new Set([
+  '/server.js', '/package.json', '/package-lock.json', '/render.yaml',
+  '/readme.md', '/paystack_setup.md', '/dockerfile', '/.env', '/.env.example'
+]);
+
+/* Best-effort per-client throttle so the checkout and form endpoints cannot be hammered. */
+const requestLog = new Map();
+/* Read the last hop of X-Forwarded-For: trusted proxies append the real client IP, so a caller
+   cannot slip past the throttle by prepending spoofed addresses to the header. */
+function clientAddress(req) {
+  const forwarded = String(req.headers['x-forwarded-for'] || '')
+    .split(',').map(value => value.trim()).filter(Boolean);
+  return forwarded.length ? forwarded[forwarded.length - 1] : (req.socket.remoteAddress || 'unknown');
+}
+function isRateLimited(req, bucket, limit, windowMs) {
+  const key = bucket + ':' + clientAddress(req);
+  const now = Date.now();
+  const recent = (requestLog.get(key) || []).filter(time => now - time < windowMs);
+  if (recent.length >= limit) { requestLog.set(key, recent); return true; }
+  recent.push(now);
+  requestLog.set(key, recent);
+  if (requestLog.size > 5000) {
+    for (const [entry, times] of requestLog) {
+      if (!times.some(time => now - time < windowMs)) requestLog.delete(entry);
+    }
+  }
+  return false;
+}
+
 let orderQueue = Promise.resolve();
 async function readOrders() {
   try {
@@ -52,11 +105,12 @@ function updateOrders(mutator) {
   orderQueue = task.catch(() => {});
   return task;
 }
-function sendJson(res, status, body) {
+function sendJson(res, status, body, extraHeaders) {
   res.writeHead(status, {
+    ...securityHeaders,
     'Content-Type':'application/json; charset=utf-8',
     'Cache-Control':'no-store',
-    'X-Content-Type-Options':'nosniff'
+    ...extraHeaders
   });
   res.end(JSON.stringify(body));
 }
@@ -299,6 +353,9 @@ const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname === '/api/reunion-interest' && req.method === 'POST') {
+      if (isRateLimited(req, 'interest', 8, 600000)) {
+        return sendJson(res, 429, { error:'Too many submissions from this device. Please try again later.' }, { 'Retry-After':'600' });
+      }
       if (!process.env.RESEND_API_KEY || !process.env.TICKET_EMAIL_FROM) {
         return sendJson(res, 503, { error:'Form email is not configured yet.' });
       }
@@ -348,6 +405,9 @@ const server = createServer(async (req, res) => {
       return sendJson(res, 200, { submitted:true, confirmationSent });
     }
     if (url.pathname === '/api/paystack/initialize' && req.method === 'POST') {
+      if (isRateLimited(req, 'initialize', 15, 600000)) {
+        return sendJson(res, 429, { error:'Too many checkout attempts from this device. Please wait a few minutes and try again.' }, { 'Retry-After':'600' });
+      }
       if (!hasPaystackSecret()) return sendJson(res, 503, { error:'Paystack checkout needs a server secret key.' });
       const body = await readJson(req);
       const name = String(body.name || '').trim().replace(/\s+/g, ' ');
@@ -407,18 +467,24 @@ const server = createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error:'API route not found.' });
     if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error:'Method not allowed.' });
     let pathname = decodeURIComponent(url.pathname);
-    if (pathname.startsWith('/.') || pathname.startsWith('/data/')) {
-      res.writeHead(404, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' });
+    const lowered = pathname.toLowerCase();
+    if (lowered.startsWith('/.') || lowered.startsWith('/data/') || privatePaths.has(lowered)) {
+      res.writeHead(404, { ...securityHeaders, 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' });
       return res.end('Not found');
     }
     if (pathname === '/') pathname = '/index.html';
+    const extension = extname(pathname).toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(contentTypes, extension)) {
+      res.writeHead(404, { ...securityHeaders, 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' });
+      return res.end('Not found');
+    }
     const file = resolve(root, '.' + pathname);
     if (file !== root && !file.startsWith(root + sep)) throw new Error('Invalid path');
     const body = await readFile(file);
     res.writeHead(200, {
-      'Content-Type':contentTypes[extname(file).toLowerCase()] || 'application/octet-stream',
-      'Cache-Control':extname(file) === '.html' ? 'no-cache' : 'public, max-age=3600',
-      'X-Content-Type-Options':'nosniff'
+      ...securityHeaders,
+      'Content-Type':contentTypes[extension],
+      'Cache-Control':extension === '.html' ? 'no-cache' : 'public, max-age=3600'
     });
     if (req.method === 'HEAD') return res.end();
     res.end(body);
@@ -429,7 +495,7 @@ const server = createServer(async (req, res) => {
       const message = status === 404 ? 'Payment order not found.' : status === 413 ? 'Request is too large.' : 'Unable to complete this request right now.';
       return sendJson(res, status, { error:message });
     }
-    res.writeHead(404, { 'Content-Type':'text/plain; charset=utf-8' });
+    res.writeHead(404, { ...securityHeaders, 'Content-Type':'text/plain; charset=utf-8' });
     res.end('Not found');
   }
 });

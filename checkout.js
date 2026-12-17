@@ -198,7 +198,21 @@ if (form) {
     }
   }
 
-  const reference = new URLSearchParams(window.location.search).get('reference');
+  // Paystack sends the buyer back with the payment reference in the URL. That reference also unlocks
+  // the ticket codes, so keep it out of the address bar (history, bookmarks, shared links and the
+  // Referer header) while remembering it for this tab so a refresh can still re-check the payment.
+  const returnParams = new URLSearchParams(window.location.search);
+  const urlReference = returnParams.get('reference') || returnParams.get('trxref');
+  let reference = null;
+  if (urlReference) {
+    reference = urlReference;
+    try { sessionStorage.setItem('great-leraticans-reference', urlReference); } catch {}
+    try { history.replaceState(null, '', window.location.pathname); } catch {}
+  } else if (returnParams.has('quantity')) {
+    try { sessionStorage.removeItem('great-leraticans-reference'); } catch {}
+  } else {
+    try { reference = sessionStorage.getItem('great-leraticans-reference'); } catch {}
+  }
   if (reference) verifyPayment(reference);
 
   form.addEventListener('submit', async event => {

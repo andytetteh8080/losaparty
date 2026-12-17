@@ -448,3 +448,6 @@ html{scroll-padding-top:12px}
 @media(max-width:760px){
   .contact-rows button i{display:none}
 }
+
+/* North-east arrow icons: crisp, bold, text-coloured glyphs on every platform. */
+.arrow-ne{width:1em;height:1em;display:inline-block;vertical-align:-.12em;overflow:visible;flex:0 0 auto}

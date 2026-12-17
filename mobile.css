@@ -419,15 +419,15 @@ html{scroll-padding-top:12px}
   z-index: 0;
   top: 0;
   right: 0;
-  width: min(48vw, 640px);
+  width: min(72vw, 880px);
   height: 100%;
-  background: url("/lerato-pattern.svg") right center / cover no-repeat;
+  background: url("/lerato-pattern.svg?v=2") right center / 100% 100% no-repeat;
   content: "";
-  filter: blur(13px);
-  opacity: .36;
+  filter: blur(6px);
+  opacity: .58;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 12%);
 }
 
 .gathering > .section-shell {
@@ -437,12 +437,12 @@ html{scroll-padding-top:12px}
 
 @media (max-width: 640px) {
   .gathering::before {
-    right: -26%;
-    width: 112vw;
-    opacity: .29;
-    filter: blur(11px);
-    -webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 44%);
-    mask-image: linear-gradient(90deg, transparent 3%, #000 44%);
+    right: -20%;
+    width: 132vw;
+    opacity: .52;
+    filter: blur(4px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 8%);
+    mask-image: linear-gradient(90deg, transparent 0%, #000 8%);
   }
 }
 

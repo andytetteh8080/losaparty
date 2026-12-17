@@ -165,8 +165,7 @@ html{scroll-padding-top:12px}
   body.ticket-issued .ticket-card-main{padding:17px 15px;gap:13px}
   body.ticket-issued .ticket-card-side{min-height:140px}
   body.ticket-issued .ticket-print{width:100%;min-height:52px}
-  .gathering-panel-inner{width:calc(100% - 32px);padding:66px 0 26px}
-  .gathering-panel-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+  .gathering-panel-layout{grid-template-columns:minmax(0,1fr);gap:18px;width:calc(100% - 32px);padding:66px 0 26px}
   .gathering-panel-copy h3{font-size:clamp(32px,9vw,46px);line-height:.98}
   .gathering-panel-description{font-size:13px;line-height:1.55}
   .gathering-panel-points li{font-size:10px;line-height:1.45}

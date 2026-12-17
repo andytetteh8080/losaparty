@@ -1,4 +1,4 @@
-﻿(() => {
+(() => {
   const section=document.querySelector('#gathering');
   const shell=section?.querySelector('.section-shell');
   const cards=[...(shell?.querySelectorAll('.album')||[])];
@@ -11,23 +11,21 @@
   const panel=document.createElement('aside');
   panel.id='gatheringPanel'; panel.className='gathering-panel';
   panel.setAttribute('role','region'); panel.setAttribute('aria-hidden','true'); panel.setAttribute('aria-labelledby','gatheringPanelTitle'); panel.inert=true;
-  panel.innerHTML='<button class="gathering-panel-scrim" type="button" aria-label="Close gathering details"></button>'+ 
-    '<div class="gathering-panel-inner" tabindex="-1">'+
-    '<button class="gathering-panel-close" type="button" aria-label="Close gathering details"><span>CLOSE</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+ 
-    '<div class="gathering-panel-layout"><div class="gathering-panel-copy"><p class="gathering-panel-kicker" id="gatheringPanelKicker"></p><h3 id="gatheringPanelTitle"></h3><p class="gathering-panel-description" id="gatheringPanelDescription"></p><ul class="gathering-panel-points" id="gatheringPanelPoints"></ul><a class="gathering-panel-action" id="gatheringPanelAction" href="#join"></a></div>'+ 
+  panel.innerHTML='<button class="gathering-panel-close" type="button" aria-label="Close gathering details"><span>CLOSE</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg></button>'+
+    '<div class="gathering-panel-inner"><div class="gathering-panel-layout"><div class="gathering-panel-copy"><p class="gathering-panel-kicker" id="gatheringPanelKicker"></p><h3 id="gatheringPanelTitle"></h3><p class="gathering-panel-description" id="gatheringPanelDescription"></p><ul class="gathering-panel-points" id="gatheringPanelPoints"></ul><a class="gathering-panel-action" id="gatheringPanelAction" href="#join"></a></div>'+
     '<div class="gathering-panel-gallery" aria-label="Photo gallery"><figure class="gathering-gallery-main"><img id="gatheringPhoto1" alt="" decoding="async"><figcaption></figcaption></figure><figure class="gathering-gallery-side gathering-gallery-top"><img id="gatheringPhoto2" alt="" decoding="async"><figcaption></figcaption></figure><figure class="gathering-gallery-side gathering-gallery-bottom"><img id="gatheringPhoto3" alt="" decoding="async"><figcaption></figcaption></figure></div></div></div>';
   section.append(panel);
+  const inner=panel.querySelector('.gathering-panel-inner');
   const closeButton=panel.querySelector('.gathering-panel-close');
   const title=panel.querySelector('#gatheringPanelTitle');
   const kicker=panel.querySelector('#gatheringPanelKicker');
   const description=panel.querySelector('#gatheringPanelDescription');
   const points=panel.querySelector('#gatheringPanelPoints');
   const action=panel.querySelector('#gatheringPanelAction');
-  const topicButtons=[...panel.querySelectorAll('[data-panel-topic]')];
-  let activeCard=null,openFromKeyboard=false,scrollDismissed=false,rearmHoverTimer=0;
+  let activeCard=null;
   function openPanel(card,shouldFocus=false){
     const data=experiences[card.dataset.gathering]; if(!data)return;
-    activeCard=card; openFromKeyboard=shouldFocus; panel.dataset.theme=data.theme;
+    activeCard=card; panel.dataset.theme=data.theme;
     kicker.textContent=data.number; title.textContent=data.title; description.textContent=data.description;
     points.replaceChildren(...data.points.map(text=>{const li=document.createElement('li');li.textContent=text;return li}));
     action.replaceChildren(document.createTextNode(data.action)); action.href=data.href;
@@ -35,39 +33,26 @@
     const arrowPath=document.createElementNS('http://www.w3.org/2000/svg','path'); arrowPath.setAttribute('d','M5 19 19 5M7 5h12v12'); arrowPath.setAttribute('fill','none'); arrowPath.setAttribute('stroke','currentColor'); arrowPath.setAttribute('stroke-width','2'); arrowPath.setAttribute('stroke-linecap','round'); arrowPath.setAttribute('stroke-linejoin','round'); arrow.append(arrowPath); action.append(arrow);
     data.images.forEach((item,index)=>{const img=panel.querySelector('#gatheringPhoto'+(index+1));img.src=item[0];img.alt=item[1];img.parentElement.querySelector('figcaption').textContent=item[2]});
     cards.forEach(item=>{item.setAttribute('aria-expanded',String(item===card));item.classList.toggle('is-selected',item===card)});
-    topicButtons.forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.panelTopic===card.dataset.gathering)));
     section.classList.add('gathering-panel-open'); panel.inert=false; panel.setAttribute('aria-hidden','false');
+    inner.scrollTop=0;
     if(shouldFocus)closeButton.focus({preventScroll:true});
   }
   function closePanel(restoreFocus=false){
     if(!activeCard)return; const previous=activeCard; activeCard=null;
     cards.forEach(card=>{card.setAttribute('aria-expanded','false');card.classList.remove('is-selected')});
     panel.setAttribute('aria-hidden','true');panel.inert=true;section.classList.remove('gathering-panel-open');
-    if(restoreFocus||openFromKeyboard)previous.focus({preventScroll:true});openFromKeyboard=false;
+    inner.scrollTop=0;
+    if(restoreFocus)previous.focus({preventScroll:true});
   }
   cards.forEach((card,index)=>{
     card.dataset.gathering=['reconnect','giveback','celebrate'][index];card.tabIndex=0;card.setAttribute('aria-controls',panel.id);card.setAttribute('aria-haspopup','dialog');card.setAttribute('aria-expanded','false');
     card.setAttribute('aria-label',(card.querySelector('h3')?.innerText||'Gathering card').replace(/\s+/g,' ').trim()+' ? open details');
-    card.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse'&&matchMedia('(hover:hover) and (pointer:fine)').matches&&!activeCard&&!scrollDismissed)openPanel(card,false)});
     card.addEventListener('click',event=>{if(event.target.closest('a,button'))return;event.preventDefault();openPanel(card,true)});
     card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openPanel(card,true)}});
   });
-  document.addEventListener('wheel',()=>{if(activeCard){scrollDismissed=true;closePanel(false)}clearTimeout(rearmHoverTimer);rearmHoverTimer=setTimeout(()=>{scrollDismissed=false},450)},{passive:true,capture:true});
-  window.addEventListener('scroll',()=>{if(activeCard){scrollDismissed=true;closePanel(false)}if(scrollDismissed){clearTimeout(rearmHoverTimer);rearmHoverTimer=setTimeout(()=>{scrollDismissed=false},450)}},{passive:true});
   closeButton.addEventListener('click',()=>closePanel(true));
-  panel.querySelector('.gathering-panel-scrim').addEventListener('click',()=>closePanel(openFromKeyboard));
-  section.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse'){if(activeCard&&!panel.contains(event.relatedTarget)&&!shell.contains(event.relatedTarget))closePanel(false);scrollDismissed=false}});
   panel.addEventListener('keydown',event=>{
-    if(event.key==='Escape'){event.preventDefault();closePanel(openFromKeyboard);return}
+    if(event.key==='Escape'){event.preventDefault();closePanel(true);return}
     if(event.key==='Tab'){const focusable=[closeButton,action];if(event.shiftKey&&document.activeElement===focusable[0]){event.preventDefault();focusable[1].focus()}else if(!event.shiftKey&&document.activeElement===focusable[1]){event.preventDefault();focusable[0].focus()}}
   });
 })();
-
-
-
-
-
-
-
-
-

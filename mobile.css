@@ -336,3 +336,31 @@ html{scroll-padding-top:12px}
 @media(max-width:380px){
   .pass-card .pass-button{width:min(225px,100%);font-size:7.5px}
 }
+
+/* Mobile ticket pages: quiet divider rules and touch-friendly motion. */
+@keyframes mobile-rise-in{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:760px){
+  .ticket-shop .ticket-event-details{border:0}
+  .ticket-shop .ticket-type-row{border:0}
+  .ticket-shop .ticket-order-total{border:0}
+  .purchase-page:not(.ticket-issued) .checkout-order-summary{border:0}
+  .purchase-page:not(.ticket-issued) .checkout-order-event{border:0;background:#ffffff0c}
+  .purchase-page:not(.ticket-issued) .checkout-summary-line{border:0}
+
+  .hero-content,.gathering-title,.album-grid .album,.experience-head,.experience-card,.join-heading,.join-side,.giveback-content,.footer-content>.footer-brand,.footer-content>.footer-tickets,.footer-content>.footer-explore,.footer-content>.footer-contact{animation:mobile-rise-in .48s cubic-bezier(.2,.7,.2,1) both}
+  .album-grid .album:nth-child(2),.experience-card:nth-child(2),.pass-grid .pass-card:nth-child(2){animation-delay:.08s}
+  .album-grid .album:nth-child(3),.experience-card:nth-child(3){animation-delay:.15s}
+  .pass-grid .pass-card{animation:mobile-rise-in .46s cubic-bezier(.2,.7,.2,1) both}
+  .ticket-product-info,.ticket-event-details,.ticket-selection-form,.ticket-shop-help{animation:mobile-rise-in .5s cubic-bezier(.2,.7,.2,1) both}
+  .ticket-event-details{animation-delay:.06s}
+  .ticket-selection-form{animation-delay:.12s}
+  .ticket-type-row,.ticket-continue,.checkout-heading,.checkout-order-summary,.checkout-contact-card,.ticket-confirmation{animation:mobile-rise-in .48s cubic-bezier(.2,.7,.2,1) both}
+  .checkout-order-summary{animation-delay:.04s}
+  .checkout-contact-card{animation-delay:.12s}
+  .pass-card .pass-button,.ticket-continue,.purchase-checkout,.ticket-quantity button,.footer-view-tickets{transition:transform .16s ease,filter .16s ease,background-color .16s ease}
+  .pass-card .pass-button:active,.ticket-continue:active,.purchase-checkout:active,.ticket-quantity button:active,.footer-view-tickets:active{transform:scale(.975);filter:brightness(.94)}
+}
+@media(prefers-reduced-motion:reduce){
+  .hero-content,.gathering-title,.album-grid .album,.experience-head,.experience-card,.join-heading,.join-side,.giveback-content,.footer-content>.footer-brand,.footer-content>.footer-tickets,.footer-content>.footer-explore,.footer-content>.footer-contact,.pass-grid .pass-card,.ticket-product-info,.ticket-event-details,.ticket-selection-form,.ticket-shop-help,.ticket-type-row,.ticket-continue,.checkout-heading,.checkout-order-summary,.checkout-contact-card,.ticket-confirmation{animation:none!important}
+  .pass-card .pass-button,.ticket-continue,.purchase-checkout,.ticket-quantity button,.footer-view-tickets{transition:none!important}
+}

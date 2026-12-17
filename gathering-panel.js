@@ -34,6 +34,7 @@
     data.images.forEach((item,index)=>{const img=panel.querySelector('#gatheringPhoto'+(index+1));img.src=item[0];img.alt=item[1];img.parentElement.querySelector('figcaption').textContent=item[2]});
     cards.forEach(item=>{item.setAttribute('aria-expanded',String(item===card));item.classList.toggle('is-selected',item===card)});
     section.classList.add('gathering-panel-open'); panel.inert=false; panel.setAttribute('aria-hidden','false');
+    window.pageScrollLock?.lock();
     inner.scrollTop=0;
     if(shouldFocus)closeButton.focus({preventScroll:true});
   }
@@ -41,6 +42,7 @@
     if(!activeCard)return; const previous=activeCard; activeCard=null;
     cards.forEach(card=>{card.setAttribute('aria-expanded','false');card.classList.remove('is-selected')});
     panel.setAttribute('aria-hidden','true');panel.inert=true;section.classList.remove('gathering-panel-open');
+    window.pageScrollLock?.unlock();
     inner.scrollTop=0;
     if(restoreFocus)previous.focus({preventScroll:true});
   }

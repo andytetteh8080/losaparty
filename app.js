@@ -1,6 +1,38 @@
-﻿const menuToggle=document.querySelector('#menuToggle');
+﻿/* Mobile only: stop the page behind a full-screen overlay (the menu or the gathering panel) from scrolling. */
+const pageScrollLock=(()=>{
+  const mobile=window.matchMedia?window.matchMedia('(max-width:760px)'):null;
+  let locked=false,savedY=0;
+  return{
+    lock(){
+      if(locked||(mobile&&!mobile.matches))return;
+      locked=true;
+      savedY=window.scrollY||0;
+      const body=document.body;
+      body.style.position='fixed';
+      body.style.top=-savedY+'px';
+      body.style.left='0';
+      body.style.right='0';
+      body.style.width='100%';
+      body.style.overflow='hidden';
+    },
+    unlock(){
+      if(!locked)return;
+      locked=false;
+      const body=document.body;
+      body.style.position='';
+      body.style.top='';
+      body.style.left='';
+      body.style.right='';
+      body.style.width='';
+      body.style.overflow='';
+      window.scrollTo(0,savedY);
+    }
+  };
+})();
+window.pageScrollLock=pageScrollLock;
+const menuToggle=document.querySelector('#menuToggle');
 const nav=document.querySelector('#nav');
-function setMenuOpen(open){menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close menu':'Open menu');nav.classList.toggle('open',open);document.body.classList.toggle('menu-open',open);if(open)nav.querySelector('.nav-item')?.focus({preventScroll:true});else menuToggle.focus({preventScroll:true})}
+function setMenuOpen(open){menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close menu':'Open menu');nav.classList.toggle('open',open);document.body.classList.toggle('menu-open',open);pageScrollLock[open?'lock':'unlock']();if(open)nav.querySelector('.nav-item')?.focus({preventScroll:true});else menuToggle.focus({preventScroll:true})}
 menuToggle.addEventListener('click',()=>setMenuOpen(menuToggle.getAttribute('aria-expanded')!=='true'));
 nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>setMenuOpen(false)));
 document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menuToggle.getAttribute('aria-expanded')==='true')setMenuOpen(false)});

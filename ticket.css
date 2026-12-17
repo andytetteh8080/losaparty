@@ -186,3 +186,10 @@ body.ticket-issued .checkout-heading,body.ticket-issued .checkout-contact-card{d
 .purchase-page:not(.ticket-issued) .checkout-contact-card .checkout-panel-title{margin:0 0 7px;color:#f5efdf;font-size:clamp(30px,3.3vw,40px)}
 .purchase-page:not(.ticket-issued) .checkout-contact-card .checkout-panel-copy{margin:0;color:#aaa496}
 .purchase-page:not(.ticket-issued) .checkout-contact-card .ticket-checkout-form{margin-top:24px}
+
+/* Post-payment ticket actions: download a ticket image or print / save as PDF. */
+.ticket-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.ticket-download{background:#25834e;color:#fff}
+.ticket-download:hover{background:#1f6f43}
+@media(max-width:640px){.ticket-actions{width:100%}.ticket-actions .ticket-print{flex:1 1 auto}}
+@media print{.ticket-actions{display:none!important}.reveal{opacity:1!important;transform:none!important}}

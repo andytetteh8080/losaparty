@@ -147,7 +147,10 @@ async function sendResendEmail({to, replyTo, subject, text, html, idempotencyKey
     signal:AbortSignal.timeout(15000)
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error('Resend rejected the email (' + response.status + ').');
+  if (!response.ok) {
+    const detail = result?.message || result?.error?.message || result?.error || 'unknown error';
+    throw new Error('Resend rejected the email (' + response.status + '): ' + detail);
+  }
   return result;
 }
 async function sendTicketEmail(reference) {
@@ -317,7 +320,7 @@ const server = createServer(async (req, res) => {
       const adminEmail = process.env.FORM_NOTIFICATION_EMAIL || 'infoleratoparty@gmail.com';
       let confirmationSent = false;
       try {
-        await sendResendEmail({
+        const adminResult = await sendResendEmail({
           to:adminEmail,
           replyTo:email,
           subject:'New Great Leraticans reunion interest',
@@ -325,8 +328,9 @@ const server = createServer(async (req, res) => {
           html:'<main style="font:16px Arial,sans-serif;color:#171612"><p>NEW GREAT LERATICANS REUNION INTEREST</p><h1>' + safeName + '</h1><p><b>Year / class:</b> ' + safeYear + '</p><p><b>Email:</b> ' + safeEmail + '</p><p><b>Interested in:</b> ' + safeInterest + '</p></main>',
           idempotencyKey:'great-leraticans-interest-admin/' + safeId
         });
+        console.log('Reunion interest email accepted by Resend for ' + adminEmail + ' (id ' + (adminResult?.id || 'n/a') + ')');
       } catch (error) {
-        console.error('Reunion interest admin email failed:', error.message);
+        console.error('Reunion interest admin email to ' + adminEmail + ' failed:', error.message);
       }
       try {
         await sendResendEmail({
@@ -339,7 +343,7 @@ const server = createServer(async (req, res) => {
         });
         confirmationSent = true;
       } catch (error) {
-        console.error('Reunion interest confirmation email failed:', error.message);
+        console.error('Reunion interest confirmation email to ' + email + ' failed:', error.message);
       }
       return sendJson(res, 200, { submitted:true, confirmationSent });
     }

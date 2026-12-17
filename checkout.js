@@ -9,12 +9,15 @@ if (form) {
   const summary = document.querySelector('#confirmationSummary');
   const codeList = document.querySelector('#ticketCodeList');
   const printButton = document.querySelector('#printTickets');
+  const downloadButton = document.querySelector('#downloadTickets');
+  let currentOrder = null;
 
   function updateTotal() { total.textContent = 'GH₵ ' + (100 * Number(quantity.value)).toFixed(2); }
   quantity.addEventListener('change', updateTotal);
   updateTotal();
 
   function renderTickets(order) {
+    currentOrder = order;
     message.classList.remove('is-loading');
     heading.textContent = 'Your ticket' + (order.quantity === 1 ? ' is' : 's are') + ' ready.';
     summary.textContent = order.name + ', your payment of GH₵ ' + Number(order.amountGhs).toFixed(2) + ' is confirmed. Save or print ' + order.quantity + ' ticket' + (order.quantity === 1 ? '' : 's') + ' below.';
@@ -90,9 +93,90 @@ if (form) {
     });
     document.body.classList.add('ticket-issued');
     confirmation.hidden = false;
+    confirmation.classList.remove('reveal');
+    confirmation.classList.add('is-revealed');
     form.hidden = true;
     document.querySelector('.purchase-steps').hidden = true;
     confirmation.scrollIntoView({ behavior:'smooth', block:'center' });
+  }
+
+  const escapeXml = value => String(value).replace(/[&<>"']/g, ch => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[ch]));
+
+  function ticketSvg(order) {
+    const W = 1000, H = 320, GAP = 22;
+    const count = order.tickets.length;
+    const totalH = count * H + (count - 1) * GAP;
+    const fonts = "Arial,Helvetica,'DM Sans',sans-serif";
+    const mono = "'DM Mono','Courier New',monospace";
+    const stubX = W * 0.7;
+    const cards = order.tickets.map((ticket, index) => {
+      const y = index * (H + GAP);
+      const code = String(ticket.code || '');
+      let bars = '';
+      let barX = stubX + 30;
+      for (const ch of code) {
+        const width = 1.5 + (ch.charCodeAt(0) % 3);
+        bars += '<rect x="' + barX.toFixed(1) + '" y="' + (y + 232) + '" width="' + width.toFixed(1) + '" height="34" fill="#171612"/>';
+        barX += width + 2.6;
+      }
+      return '<g>'
+        + '<rect x="0" y="' + y + '" width="' + W + '" height="' + H + '" rx="20" fill="#fff8eb" stroke="#e9d9b8"/>'
+        + '<rect x="0" y="' + y + '" width="10" height="' + H + '" fill="#e93832"/>'
+        + '<text x="46" y="' + (y + 64) + '" font-family="' + fonts + '" font-size="26" font-weight="800" fill="#ee3e32" letter-spacing="-1">GREAT</text>'
+        + '<text x="46" y="' + (y + 96) + '" font-family="' + fonts + '" font-size="30" font-weight="800" fill="#c99a1f" letter-spacing="-1">LERATO</text>'
+        + '<text x="46" y="' + (y + 118) + '" font-family="' + mono + '" font-size="12" fill="#7c6a45" letter-spacing="2">ALUMNI / ONE FAMILY</text>'
+        + '<text x="' + (W - 46) + '" y="' + (y + 64) + '" text-anchor="end" font-family="' + mono + '" font-size="13" font-weight="700" fill="#25834e" letter-spacing="2">PAYMENT CONFIRMED</text>'
+        + '<text x="46" y="' + (y + 172) + '" font-family="' + fonts + '" font-size="38" font-weight="800" fill="#171612" letter-spacing="-1.5">GREAT LERATICANS PARTY</text>'
+        + '<text x="46" y="' + (y + 206) + '" font-family="' + mono + '" font-size="15" fill="#55513f" letter-spacing="1">1 JANUARY 2027  &#183;  VENUE TO BE ANNOUNCED</text>'
+        + '<text x="46" y="' + (y + 252) + '" font-family="' + mono + '" font-size="11" fill="#8a7a55" letter-spacing="2">ISSUED TO</text>'
+        + '<text x="46" y="' + (y + 282) + '" font-family="' + fonts + '" font-size="24" font-weight="700" fill="#171612">' + escapeXml(order.name) + '</text>'
+        + '<line x1="' + stubX + '" y1="' + (y + 22) + '" x2="' + stubX + '" y2="' + (y + H - 22) + '" stroke="#c9bd9c" stroke-width="2" stroke-dasharray="8 8"/>'
+        + '<text x="' + (stubX + 30) + '" y="' + (y + 64) + '" font-family="' + mono + '" font-size="13" letter-spacing="2" fill="#8a7a55">TICKET ' + String(index + 1).padStart(2, '0') + ' / ' + String(count).padStart(2, '0') + '</text>'
+        + '<text x="' + (stubX + 30) + '" y="' + (y + 96) + '" font-family="' + mono + '" font-size="13" font-weight="700" letter-spacing="2" fill="#25834e">ADMIT ONE</text>'
+        + '<text x="' + (stubX + 30) + '" y="' + (y + 150) + '" font-family="' + mono + '" font-size="11" letter-spacing="2" fill="#8a7a55">UNIQUE ENTRY CODE</text>'
+        + '<text x="' + (stubX + 30) + '" y="' + (y + 190) + '" font-family="' + mono + '" font-size="30" font-weight="700" fill="#171612" letter-spacing="3">' + escapeXml(code) + '</text>'
+        + bars
+        + '<text x="' + (stubX + 30) + '" y="' + (y + 296) + '" font-family="' + mono + '" font-size="12" fill="#8a7a55">Keep this code for entry</text>'
+        + '</g>';
+    }).join('');
+    return '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + totalH + '" viewBox="0 0 ' + W + ' ' + totalH + '"><rect width="' + W + '" height="' + totalH + '" fill="#f4efe4"/>' + cards + '</svg>';
+  }
+
+  function downloadTickets(order) {
+    const svg = ticketSvg(order);
+    const size = /width="(\d+)" height="(\d+)"/.exec(svg);
+    const width = Number(size[1]);
+    const height = Number(size[2]);
+    const scale = 2;
+    message.textContent = 'Preparing your ticket image…';
+    const image = new Image();
+    image.onload = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = width * scale;
+      canvas.height = height * scale;
+      const context = canvas.getContext('2d');
+      context.fillStyle = '#f4efe4';
+      context.fillRect(0, 0, canvas.width, canvas.height);
+      context.setTransform(scale, 0, 0, scale, 0, 0);
+      context.drawImage(image, 0, 0, width, height);
+      canvas.toBlob(blob => {
+        if (!blob) {
+          message.textContent = 'Your browser blocked the download. Use PRINT / SAVE AS PDF instead.';
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'great-leraticans-ticket' + (order.tickets.length > 1 ? 's' : '') + '.png';
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        message.textContent = 'Ticket image saved. Open it from your downloads any time to show at the entrance.';
+      }, 'image/png');
+    };
+    image.onerror = () => { message.textContent = 'Could not build the ticket image. Use PRINT / SAVE AS PDF instead.'; };
+    image.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
 
   async function verifyPayment(reference) {
@@ -177,6 +261,7 @@ if (form) {
     }
   });
   printButton.addEventListener('click', () => window.print());
+  downloadButton?.addEventListener('click', () => { if (currentOrder) downloadTickets(currentOrder); });
 }
 
 

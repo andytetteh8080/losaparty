@@ -128,6 +128,28 @@ function getPublicOrder(order) {
     tickets:order.tickets.map(ticket => ({ code:compactTicketCode(ticket.code) }))
   };
 }
+async function sendResendEmail({to, replyTo, subject, text, html, idempotencyKey}) {
+  const response = await fetch('https://api.resend.com/emails', {
+    method:'POST',
+    headers:{
+      Authorization:'Bearer ' + process.env.RESEND_API_KEY,
+      'Content-Type':'application/json',
+      'Idempotency-Key':idempotencyKey
+    },
+    body:JSON.stringify({
+      from:process.env.TICKET_EMAIL_FROM,
+      to:[to],
+      reply_to:replyTo,
+      subject,
+      text,
+      html
+    }),
+    signal:AbortSignal.timeout(15000)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error('Resend rejected the email (' + response.status + ').');
+  return result;
+}
 async function sendTicketEmail(reference) {
   const reservation = await updateOrders(orders => {
     const order = orders.find(item => item.reference === reference);
@@ -183,25 +205,14 @@ async function sendTicketEmail(reference) {
   const htmlBody = '<!doctype html><html><body style="margin:0;background:#f4f0e6;font-family:Arial,sans-serif;color:#171612"><main style="max-width:600px;margin:24px auto;padding:32px;background:#fffaf0;border-radius:16px"><p style="font-size:11px;font-weight:bold;letter-spacing:.14em;color:#967521">GREAT LERATICANS PARTY TICKETS</p><h1 style="font-size:32px;margin:18px 0 8px">You are on the list, ' + safeName + '.</h1><p>Your payment is confirmed. Keep these ticket codes and show one at the entrance for each guest.</p><div style="margin:24px 0;padding:16px;background:#f4e8c7;border-radius:10px"><strong>1 January 2027</strong><br>Venue to be announced<br>' + order.quantity + ' ticket(s) - GHS ' + order.amountGhs.toFixed(2) + '</div><table style="width:100%;border-collapse:collapse">' + ticketRows + '</table><p style="margin-top:24px;color:#777;font-size:12px">Payment reference: ' + safeReference + '</p><p style="color:#777;font-size:12px">Questions? Reply to this email or contact infoleratoparty@gmail.com.</p></main></body></html>';
 
   try {
-    const response = await fetch('https://api.resend.com/emails', {
-      method:'POST',
-      headers:{
-        Authorization:'Bearer ' + process.env.RESEND_API_KEY,
-        'Content-Type':'application/json',
-        'Idempotency-Key':'great-leraticans-ticket-confirmation/' + reference
-      },
-      body:JSON.stringify({
-        from:process.env.TICKET_EMAIL_FROM,
-        to:[order.email],
-        reply_to:process.env.TICKET_EMAIL_REPLY_TO || 'infoleratoparty@gmail.com',
-        subject:'Your Great Leraticans party tickets',
-        text:textBody,
-        html:htmlBody
-      }),
-      signal:AbortSignal.timeout(15000)
+    const result = await sendResendEmail({
+      to:order.email,
+      replyTo:process.env.TICKET_EMAIL_REPLY_TO || 'infoleratoparty@gmail.com',
+      subject:'Your Great Leraticans party tickets',
+      text:textBody,
+      html:htmlBody,
+      idempotencyKey:'great-leraticans-ticket-confirmation/' + reference
     });
-    const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error('Resend rejected the confirmation email (' + response.status + ').');
     await updateOrders(orders => {
       const saved = orders.find(item => item.reference === reference);
       if (!saved) throw new Error('Order not found');
@@ -284,6 +295,44 @@ function validPaystackWebhook(req, raw) {
 const server = createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
+    if (url.pathname === '/api/reunion-interest' && req.method === 'POST') {
+      if (!process.env.RESEND_API_KEY || !process.env.TICKET_EMAIL_FROM) {
+        return sendJson(res, 503, { error:'Form email is not configured yet.' });
+      }
+      const body = await readJson(req);
+      const name = String(body.name || '').trim().replace(/\s+/g, ' ');
+      const year = String(body.year || '').trim().slice(0, 60);
+      const email = String(body.email || '').trim().toLowerCase();
+      const interests = new Set(['Attend the reunion', 'Support the fundraiser', 'Volunteer', 'Host an activity', 'Share an idea']);
+      const interest = String(body.interest || '').trim();
+      const submissionId = String(body.submissionId || '');
+      if (name.length < 2 || name.length > 100) return sendJson(res, 400, { error:'Enter your name.' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendJson(res, 400, { error:'Enter a valid email address.' });
+      if (!interests.has(interest)) return sendJson(res, 400, { error:'Choose how you would like to take part.' });
+      const safeName = escapeHtml(name);
+      const safeYear = escapeHtml(year || 'Not provided');
+      const safeInterest = escapeHtml(interest);
+      const safeEmail = escapeHtml(email);
+      const safeId = /^[A-Za-z0-9-]{12,80}$/.test(submissionId) ? submissionId : randomBytes(16).toString('hex');
+      const adminEmail = process.env.FORM_NOTIFICATION_EMAIL || 'infoleratoparty@gmail.com';
+      await sendResendEmail({
+        to:adminEmail,
+        replyTo:email,
+        subject:'New Great Leraticans reunion interest',
+        text:['New reunion interest form submission','Name: ' + name,'Year / class: ' + (year || 'Not provided'),'Email: ' + email,'Interested in: ' + interest].join('\n'),
+        html:'<main style="font:16px Arial,sans-serif;color:#171612"><p>NEW GREAT LERATICANS REUNION INTEREST</p><h1>' + safeName + '</h1><p><b>Year / class:</b> ' + safeYear + '</p><p><b>Email:</b> ' + safeEmail + '</p><p><b>Interested in:</b> ' + safeInterest + '</p></main>',
+        idempotencyKey:'great-leraticans-interest-admin/' + safeId
+      });
+      await sendResendEmail({
+        to:email,
+        replyTo:adminEmail,
+        subject:'We received your Great Leraticans reunion interest',
+        text:'Hello ' + name + ',\n\nThanks for raising your hand. We received your interest in: ' + interest + '. We will share reunion updates when details are ready.\n\nGreat Leraticans',
+        html:'<main style="font:16px Arial,sans-serif;color:#171612"><p>GREAT LERATICANS</p><h1>Thanks for raising your hand, ' + safeName + '.</h1><p>We received your interest in <b>' + safeInterest + '</b>. We will share reunion updates when details are ready.</p></main>',
+        idempotencyKey:'great-leraticans-interest-confirmation/' + safeId
+      });
+      return sendJson(res, 200, { submitted:true, confirmationSent:true });
+    }
     if (url.pathname === '/api/paystack/initialize' && req.method === 'POST') {
       if (!hasPaystackSecret()) return sendJson(res, 503, { error:'Paystack checkout needs a server secret key.' });
       const body = await readJson(req);

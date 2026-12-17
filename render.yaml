@@ -20,5 +20,7 @@
         sync: false
       - key: TICKET_EMAIL_REPLY_TO
         value: infoleratoparty@gmail.com
+      - key: FORM_NOTIFICATION_EMAIL
+        value: infoleratoparty@gmail.com
 
 

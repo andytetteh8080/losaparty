@@ -7,7 +7,35 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menuToggle.
 const dialog=document.querySelector('#joinDialog');
 document.querySelectorAll('[data-open-signup]').forEach(button=>button.addEventListener('click',()=>dialog.showModal()));
 dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
-document.querySelector('#joinForm').addEventListener('submit',event=>{event.preventDefault();document.querySelector('#joinMessage').textContent='Thanks for raising your hand. We will share reunion updates when details are ready.';event.currentTarget.reset()});
+const joinForm=document.querySelector('#joinForm');
+const joinMessage=document.querySelector('#joinMessage');
+let joinSubmissionId='';
+joinForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(!joinForm.reportValidity())return;
+  const submitButton=joinForm.querySelector('.submit-button');
+  submitButton.disabled=true;
+  joinMessage.textContent='Sending your details…';
+  if(!joinSubmissionId)joinSubmissionId=globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  try{
+    const response=await fetch('/api/reunion-interest',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      name:joinForm.elements.name.value.trim(),
+      year:joinForm.elements.year.value.trim(),
+      email:joinForm.elements.email.value.trim(),
+      interest:joinForm.elements.interest.value,
+      submissionId:joinSubmissionId
+    })});
+    const result=await response.json();
+    if(!response.ok)throw new Error(result.error||'Your details could not be sent. Please try again.');
+    joinMessage.textContent='Thanks for raising your hand. Your interest has been sent, and a confirmation is on its way to your email.';
+    joinForm.reset();
+    joinSubmissionId='';
+  }catch(error){
+    joinMessage.textContent=error.message||'We could not send your details. Please try again or email infoleratoparty@gmail.com.';
+  }finally{
+    submitButton.disabled=false;
+  }
+});
 
 const heroImageSwitch=document.querySelector('#heroImageSwitch');
 const heroPhotos={

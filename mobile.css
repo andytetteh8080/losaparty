@@ -366,16 +366,23 @@ html{scroll-padding-top:12px}
   .footer-content>.copyright{border-top:0;padding-top:0}
 }
 
-/* Keep the physical ticket contact details clear on narrow screens. */
+/* Keep the physical ticket contact details big and clear on narrow screens. */
 @media (max-width: 640px) {
+  .ticket-contact-list article {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 20px 0;
+  }
+
   .ticket-contact-list strong {
     display: block;
     width: 100%;
     color: #171612;
     font-family: var(--display);
-    font-size: clamp(34px, 11vw, 50px) !important;
+    font-size: clamp(44px, 14vw, 66px) !important;
     font-weight: 800;
-    line-height: 1.08;
+    line-height: 1;
     letter-spacing: -.02em !important;
     font-variant-numeric: tabular-nums;
   }

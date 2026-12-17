@@ -325,3 +325,14 @@ html{scroll-padding-top:12px}
   .pass-card h3{font-size:31px}
   .pass-card .ticket-price strong{font-size:32px}
 }
+
+/* Mobile pass buttons sit in the card flow with a compact round arrow control. */
+@media(max-width:760px){
+  .pass-card{grid-template-rows:auto auto 1fr auto}
+  .pass-card .pass-button{position:static;left:auto;right:auto;bottom:auto;justify-self:start;width:min(245px,100%);min-height:44px;margin-top:3px;padding:7px 8px 7px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;border-radius:999px;font-size:8px;line-height:1.3}
+  .pass-card .pass-button b{width:28px;height:28px;flex:0 0 28px;display:grid;place-items:center;border-radius:50%;background:#ffffff19;color:#ffcb27;font-size:13px}
+  .pass-card.supporter .pass-button b{background:#17161218;color:#171612}
+}
+@media(max-width:380px){
+  .pass-card .pass-button{width:min(225px,100%);font-size:7.5px}
+}

@@ -261,3 +261,39 @@ html{scroll-padding-top:12px}
   .footer-content>.footer-brand .footer-socials{grid-template-columns:repeat(4,34px)}
   .footer-socials>.social-icon{width:34px;height:38px;min-height:38px}
 }
+
+/* Keep the desktop party-ticket character in section 03 on small screens. */
+@media(max-width:760px){
+  .join{position:relative;padding:56px 0 60px;background:#11110f}
+  .join-photo{background-position:center 36%;filter:saturate(.72)}
+  .join-shade{background:linear-gradient(180deg,#11110f70 0%,#11110fe8 30%,#11110f 63%,#11110f 100%)}
+  .join-inner{grid-template-columns:minmax(0,1fr);gap:22px}
+  .join-heading .eyebrow{color:#ffcb27;font-size:9px;letter-spacing:.14em}
+  .join-heading h2{font-size:clamp(64px,17vw,78px);letter-spacing:-.075em;text-shadow:0 4px 18px #0006}
+  .join-heading>p:last-child{max-width:330px;color:#e0d9c9;font-size:12px;line-height:1.55}
+  .join-side{min-width:0}
+  .event-facts{grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid #ffffff52;margin:0 0 15px}
+  .event-facts>div{padding:12px 5px 11px 0}
+  .event-facts span{color:#b6b0a2;font-size:8px}
+  .event-facts b{color:#fff9e9;font-size:8px;line-height:1.45}
+  .pass-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .pass-card{border-radius:12px;min-height:204px;padding:15px 12px;background:#f4eddd}
+  .pass-card.supporter{background:#f0c644}
+  .pass-card h3{font-size:clamp(22px,6.5vw,28px);line-height:.95}
+  .pass-card p{font-size:10px;line-height:1.5}
+  .pass-card .pass-button{min-height:44px;border-radius:999px;font-size:8px}
+  .section-countdown{margin-top:15px}
+  .section-countdown .event-countdown-units{justify-content:flex-start}
+}
+@media(max-width:380px){
+  .pass-card{padding-right:10px;padding-left:10px}
+  .pass-card h3{font-size:22px}
+  .pass-card .pass-button{font-size:7px}
+}
+/* The mobile ticket page leads with ticket details; keep the poster for larger screens. */
+@media(max-width:760px){
+  .ticket-shop .ticket-poster{display:none}
+  .ticket-product{grid-template-columns:minmax(0,1fr);gap:0}
+  .ticket-product-info{max-width:560px;margin:0 auto}
+  .ticket-shop-kicker{margin-top:7px}
+}

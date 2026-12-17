@@ -364,3 +364,11 @@ html{scroll-padding-top:12px}
   .hero-content,.gathering-title,.album-grid .album,.experience-head,.experience-card,.join-heading,.join-side,.giveback-content,.footer-content>.footer-brand,.footer-content>.footer-tickets,.footer-content>.footer-explore,.footer-content>.footer-contact,.pass-grid .pass-card,.ticket-product-info,.ticket-event-details,.ticket-selection-form,.ticket-shop-help,.ticket-type-row,.ticket-continue,.checkout-heading,.checkout-order-summary,.checkout-contact-card,.ticket-confirmation{animation:none!important}
   .pass-card .pass-button,.ticket-continue,.purchase-checkout,.ticket-quantity button,.footer-view-tickets{transition:none!important}
 }
+
+/* Mobile footer: remove divider lines while retaining spacing and hierarchy. */
+@media(max-width:760px){
+  .footer-content>.footer-brand{border-bottom:0;padding-bottom:8px}
+  .footer-socials>.social-icon{border:0;background:#ffffff12}
+  .footer-content>.footer-contact{border-top:0;padding-top:4px}
+  .footer-content>.copyright{border-top:0;padding-top:0}
+}

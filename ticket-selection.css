@@ -1,8 +1,8 @@
 ﻿.ticket-shop{min-height:calc(100svh - 78px);width:min(1320px,92%);margin:0 auto;padding:clamp(36px,6vh,72px) 0 30px}
 .ticket-shop .purchase-header{position:relative}
 .ticket-product{display:grid;grid-template-columns:minmax(300px,.86fr) minmax(0,1.14fr);align-items:center;gap:clamp(32px,6vw,88px)}
-.ticket-poster{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:.86/1;max-height:760px;margin:0;border:1px solid #f5efdf24;border-radius:18px;background:#161612;box-shadow:0 24px 70px #0006}
-.ticket-poster>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:51% center}
+.ticket-poster{position:relative;margin:0}
+.ticket-poster>img{display:block;width:100%;height:auto}
 .ticket-poster-shade{position:absolute;inset:0;background:linear-gradient(180deg,#090a09aa 0%,#11110f22 27%,#11110f2b 48%,#11110fd9 100%),linear-gradient(90deg,#08090735,transparent 65%)}
 .ticket-poster-inner{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(22px,3vw,40px)}
 .ticket-poster-brand{display:flex;width:max-content;flex-direction:column;align-items:flex-start;transform:rotate(-2deg);filter:drop-shadow(0 3px 8px #0008)}
@@ -65,7 +65,6 @@
 .ticket-detail-icon svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 .ticket-location-icon svg{width:20px;height:20px}
 .ticket-event-details em{line-height:1.4}
-.ticket-poster{background:#11110f}.ticket-poster>img{object-fit:cover}
 
 @media(max-width:640px){.ticket-event-details{grid-template-columns:1fr 1fr;gap:8px;padding:12px 0}.ticket-event-details>div{grid-template-columns:34px minmax(0,1fr);gap:8px}.ticket-detail-icon{width:34px;height:34px}.ticket-event-details strong{font-size:11px}.ticket-event-details em{font-size:9px}}
 

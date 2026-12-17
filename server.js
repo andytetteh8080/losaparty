@@ -180,7 +180,7 @@ async function sendTicketEmail(reference) {
     '',
     'Keep this email and present one code per ticket at the party.'
   ].join('\n');
-  const htmlBody = '<!doctype html><html><body style="margin:0;background:#f4f0e6;font-family:Arial,sans-serif;color:#171612"><main style="max-width:600px;margin:24px auto;padding:32px;background:#fffaf0;border-radius:16px"><p style="font-size:11px;font-weight:bold;letter-spacing:.14em;color:#967521">GREAT LERATICANS PARTY TICKETS</p><h1 style="font-size:32px;margin:18px 0 8px">You are on the list, ' + safeName + '.</h1><p>Your payment is confirmed. Keep these ticket codes and show one at the entrance for each guest.</p><div style="margin:24px 0;padding:16px;background:#f4e8c7;border-radius:10px"><strong>1 January 2027</strong><br>Venue to be announced<br>' + order.quantity + ' ticket(s) - GHS ' + order.amountGhs.toFixed(2) + '</div><table style="width:100%;border-collapse:collapse">' + ticketRows + '</table><p style="margin-top:24px;color:#777;font-size:12px">Payment reference: ' + safeReference + '</p><p style="color:#777;font-size:12px">Questions? Reply to this email or contact intoleratoparty@gmail.com.</p></main></body></html>';
+  const htmlBody = '<!doctype html><html><body style="margin:0;background:#f4f0e6;font-family:Arial,sans-serif;color:#171612"><main style="max-width:600px;margin:24px auto;padding:32px;background:#fffaf0;border-radius:16px"><p style="font-size:11px;font-weight:bold;letter-spacing:.14em;color:#967521">GREAT LERATICANS PARTY TICKETS</p><h1 style="font-size:32px;margin:18px 0 8px">You are on the list, ' + safeName + '.</h1><p>Your payment is confirmed. Keep these ticket codes and show one at the entrance for each guest.</p><div style="margin:24px 0;padding:16px;background:#f4e8c7;border-radius:10px"><strong>1 January 2027</strong><br>Venue to be announced<br>' + order.quantity + ' ticket(s) - GHS ' + order.amountGhs.toFixed(2) + '</div><table style="width:100%;border-collapse:collapse">' + ticketRows + '</table><p style="margin-top:24px;color:#777;font-size:12px">Payment reference: ' + safeReference + '</p><p style="color:#777;font-size:12px">Questions? Reply to this email or contact infoleratoparty@gmail.com.</p></main></body></html>';
 
   try {
     const response = await fetch('https://api.resend.com/emails', {
@@ -193,7 +193,7 @@ async function sendTicketEmail(reference) {
       body:JSON.stringify({
         from:process.env.TICKET_EMAIL_FROM,
         to:[order.email],
-        reply_to:process.env.TICKET_EMAIL_REPLY_TO || 'intoleratoparty@gmail.com',
+        reply_to:process.env.TICKET_EMAIL_REPLY_TO || 'infoleratoparty@gmail.com',
         subject:'Your Great Leraticans party tickets',
         text:textBody,
         html:htmlBody
@@ -371,6 +371,7 @@ const server = createServer(async (req, res) => {
   }
 });
 server.listen(port, () => console.log('Great Leraticans server listening at ' + publicSiteUrl));
+
 
 
 

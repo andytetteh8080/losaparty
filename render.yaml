@@ -19,5 +19,6 @@
       - key: TICKET_EMAIL_FROM
         sync: false
       - key: TICKET_EMAIL_REPLY_TO
-        value: intoleratoparty@gmail.com
+        value: infoleratoparty@gmail.com
+
 

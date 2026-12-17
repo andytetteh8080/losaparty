@@ -73,3 +73,9 @@
 .ticket-product-info h1 .title-lerato{color:var(--green)}
 .ticket-product-info h1 .title-party{color:var(--red)}
 
+
+/* Borderless event facts and blended brand icon fills for all screen sizes. */
+.ticket-event-details{border:0}
+.ticket-detail-icon{border:0;border-radius:50%;background:#ffcb2718;color:#ffcb27}
+.ticket-location-icon{background:#2d8c541c;color:#5db77a}
+.ticket-type-row{border:0}

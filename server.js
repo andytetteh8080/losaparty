@@ -1,0 +1,380 @@
+﻿import { createServer } from 'node:http';
+import { randomBytes, createHmac, timingSafeEqual } from 'node:crypto';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { extname, join, resolve, dirname, sep } from 'node:path';
+
+const root = process.cwd();
+const ordersFile = join(root, 'data', 'orders.json');
+const ticketPricePesewas = 10000;
+const currency = 'GHS';
+
+async function loadLocalEnv() {
+  const text = await readFile(join(root, '.env'), 'utf8').catch(() => '');
+  for (const line of text.split(/\r?\n/)) {
+    const valueLine = line.trim();
+    if (!valueLine || valueLine.startsWith('#')) continue;
+    const index = valueLine.indexOf('=');
+    if (index < 1) continue;
+    const key = valueLine.slice(0, index).trim();
+    const value = valueLine.slice(index + 1).trim().replace(/^(['"])(.*)\1$/, '$2');
+    if (process.env[key] === undefined) process.env[key] = value;
+  }
+}
+await loadLocalEnv();
+
+const port = Number(process.env.PORT || 4173);
+const publicSiteUrl = String(process.env.PUBLIC_SITE_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:' + port).replace(/\/+$/, '');
+const contentTypes = {
+  '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
+  '.js':'text/javascript; charset=utf-8', '.png':'image/png',
+  '.jpg':'image/jpeg', '.jpeg':'image/jpeg', '.svg':'image/svg+xml',
+  '.webp':'image/webp', '.ico':'image/x-icon'
+};
+
+let orderQueue = Promise.resolve();
+async function readOrders() {
+  try {
+    const value = JSON.parse(await readFile(ordersFile, 'utf8'));
+    return Array.isArray(value) ? value : [];
+  } catch (error) {
+    if (error.code === 'ENOENT') return [];
+    throw error;
+  }
+}
+function updateOrders(mutator) {
+  const task = orderQueue.then(async () => {
+    const orders = await readOrders();
+    const result = await mutator(orders);
+    await mkdir(dirname(ordersFile), { recursive:true });
+    await writeFile(ordersFile, JSON.stringify(orders, null, 2), 'utf8');
+    return result;
+  });
+  orderQueue = task.catch(() => {});
+  return task;
+}
+function sendJson(res, status, body) {
+  res.writeHead(status, {
+    'Content-Type':'application/json; charset=utf-8',
+    'Cache-Control':'no-store',
+    'X-Content-Type-Options':'nosniff'
+  });
+  res.end(JSON.stringify(body));
+}
+async function readBody(req, limit = 20000) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new Error('Request body too large');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
+}
+async function readJson(req) {
+  const raw = await readBody(req);
+  try { return JSON.parse(raw.toString('utf8')); }
+  catch { throw new Error('Invalid JSON'); }
+}
+function hasPaystackSecret() {
+  return /^sk_(test|live)_/.test(process.env.PAYSTACK_SECRET_KEY || '');
+}
+async function paystackRequest(path, method = 'GET', body) {
+  if (!hasPaystackSecret()) throw new Error('Paystack is not configured');
+  const response = await fetch('https://api.paystack.co' + path, {
+    method,
+    headers: {
+      Authorization:'Bearer ' + process.env.PAYSTACK_SECRET_KEY,
+      'Content-Type':'application/json'
+    },
+    body:body ? JSON.stringify(body) : undefined,
+    signal:AbortSignal.timeout(15000)
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || !result || result.status !== true) { console.error('Paystack API rejected the request with HTTP', response.status); throw new Error('Paystack request failed'); }
+  return result.data;
+}
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, character => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[character]);
+}
+const ticketAlphabet='0123456789ABCDEFGHJKMNPQRSTVWXYZ';
+function encodeTicketPart(bytes) {
+  let value=BigInt('0x'+bytes.toString('hex'));
+  let output='';
+  const length=Math.ceil(bytes.length*8/5);
+  for(let index=0;index<length;index++){output=ticketAlphabet[Number(value&31n)]+output;value>>=5n;}
+  return output;
+}
+function compactTicketCode(code) {
+  const raw=String(code||'').replace(/^GLR-/i,'');
+  if(/^[0-9a-f]{12}$/i.test(raw)) {
+    let value=BigInt('0x'+raw), output='';
+    for(let index=0;index<10;index++){output=ticketAlphabet[Number(value&31n)]+output;value>>=5n;}
+    return output;
+  }
+  return raw.toUpperCase();
+}
+function getPublicOrder(order) {
+  return {
+    paid:true,
+    name:order.name,
+    email:order.email,
+    quantity:order.quantity,
+    amountGhs:order.amountPesewas / 100,
+    reference:order.reference,
+    paidAt:order.paidAt,
+    emailStatus:order.emailStatus || 'not_configured',
+    tickets:order.tickets.map(ticket => ({ code:compactTicketCode(ticket.code) }))
+  };
+}
+async function sendTicketEmail(reference) {
+  const reservation = await updateOrders(orders => {
+    const order = orders.find(item => item.reference === reference);
+    if (!order) throw new Error('Order not found');
+    if (order.status !== 'paid') return { send:false, status:'unpaid' };
+    if (order.emailSentAt) return { send:false, status:'sent' };
+    if (!process.env.RESEND_API_KEY || !process.env.TICKET_EMAIL_FROM) {
+      order.emailStatus = 'not_configured';
+      return { send:false, status:'not_configured' };
+    }
+    const sendingAt = Date.parse(order.emailSendingAt || '');
+    if (order.emailStatus === 'sending' && Number.isFinite(sendingAt) && Date.now() - sendingAt < 180000) {
+      return { send:false, status:'sending' };
+    }
+    order.emailStatus = 'sending';
+    order.emailSendingAt = new Date().toISOString();
+    order.emailAttempts = Number(order.emailAttempts || 0) + 1;
+    return {
+      send:true,
+      order:{
+        name:order.name,
+        email:order.email,
+        quantity:order.quantity,
+        amountGhs:order.amountPesewas / 100,
+        reference:order.reference,
+        tickets:order.tickets.map(ticket => ({ code:compactTicketCode(ticket.code) }))
+      }
+    };
+  });
+  if (!reservation.send) return reservation.status;
+
+  const order = reservation.order;
+  const safeName = escapeHtml(order.name);
+  const safeReference = escapeHtml(order.reference);
+  const ticketRows = order.tickets.map((ticket, index) =>
+    '<tr><td style="padding:12px;border-bottom:1px solid #e8e1d2;color:#777">TICKET ' + String(index + 1).padStart(2, '0') + '</td><td style="padding:12px;border-bottom:1px solid #e8e1d2;font:700 18px monospace;color:#161612">' + escapeHtml(ticket.code) + '</td></tr>'
+  ).join('');
+  const textBody = [
+    'Hello ' + order.name + ',',
+    '',
+    'Your Great Leraticans party payment is confirmed.',
+    'Date: 1 January 2027',
+    'Venue: To be announced',
+    'Tickets: ' + order.quantity,
+    'Total paid: GHS ' + order.amountGhs.toFixed(2),
+    'Payment reference: ' + order.reference,
+    '',
+    'Your ticket codes:',
+    ...order.tickets.map((ticket, index) => (index + 1) + '. ' + ticket.code),
+    '',
+    'Keep this email and present one code per ticket at the party.'
+  ].join('\n');
+  const htmlBody = '<!doctype html><html><body style="margin:0;background:#f4f0e6;font-family:Arial,sans-serif;color:#171612"><main style="max-width:600px;margin:24px auto;padding:32px;background:#fffaf0;border-radius:16px"><p style="font-size:11px;font-weight:bold;letter-spacing:.14em;color:#967521">GREAT LERATICANS PARTY TICKETS</p><h1 style="font-size:32px;margin:18px 0 8px">You are on the list, ' + safeName + '.</h1><p>Your payment is confirmed. Keep these ticket codes and show one at the entrance for each guest.</p><div style="margin:24px 0;padding:16px;background:#f4e8c7;border-radius:10px"><strong>1 January 2027</strong><br>Venue to be announced<br>' + order.quantity + ' ticket(s) - GHS ' + order.amountGhs.toFixed(2) + '</div><table style="width:100%;border-collapse:collapse">' + ticketRows + '</table><p style="margin-top:24px;color:#777;font-size:12px">Payment reference: ' + safeReference + '</p><p style="color:#777;font-size:12px">Questions? Reply to this email or contact intoleratoparty@gmail.com.</p></main></body></html>';
+
+  try {
+    const response = await fetch('https://api.resend.com/emails', {
+      method:'POST',
+      headers:{
+        Authorization:'Bearer ' + process.env.RESEND_API_KEY,
+        'Content-Type':'application/json',
+        'Idempotency-Key':'great-leraticans-ticket-confirmation/' + reference
+      },
+      body:JSON.stringify({
+        from:process.env.TICKET_EMAIL_FROM,
+        to:[order.email],
+        reply_to:process.env.TICKET_EMAIL_REPLY_TO || 'intoleratoparty@gmail.com',
+        subject:'Your Great Leraticans party tickets',
+        text:textBody,
+        html:htmlBody
+      }),
+      signal:AbortSignal.timeout(15000)
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error('Resend rejected the confirmation email (' + response.status + ').');
+    await updateOrders(orders => {
+      const saved = orders.find(item => item.reference === reference);
+      if (!saved) throw new Error('Order not found');
+      saved.emailStatus = 'sent';
+      saved.emailSentAt = new Date().toISOString();
+      saved.resendEmailId = String(result.id || '');
+      delete saved.emailSendingAt;
+      delete saved.emailError;
+    });
+    return 'sent';
+  } catch (error) {
+    await updateOrders(orders => {
+      const saved = orders.find(item => item.reference === reference);
+      if (!saved) return;
+      saved.emailStatus = 'failed';
+      saved.emailError = String(error.message || 'Email send failed').slice(0, 240);
+      saved.emailFailedAt = new Date().toISOString();
+      delete saved.emailSendingAt;
+    }).catch(() => {});
+    console.error('Ticket confirmation email failed:', error.message);
+    return 'failed';
+  }
+}
+async function verifyAndIssue(reference) {
+  const initial = (await readOrders()).find(order => order.reference === reference);
+  if (!initial) throw new Error('Order not found');
+
+  if (initial.status !== 'paid') {
+    const payment = await paystackRequest('/transaction/verify/' + encodeURIComponent(reference));
+    if (payment.reference !== reference) throw new Error('Payment reference mismatch');
+    if (payment.status !== 'success') return { paid:false, status:payment.status || 'pending' };
+    if (payment.currency !== currency || payment.amount !== initial.amountPesewas) throw new Error('Payment amount mismatch');
+    const paidEmail = String(payment.customer?.email || '').trim().toLowerCase();
+    if (paidEmail && paidEmail !== initial.email) throw new Error('Payment email mismatch');
+
+    await updateOrders(orders => {
+      const order = orders.find(item => item.reference === reference);
+      if (!order) throw new Error('Order not found');
+      if (order.status !== 'paid') {
+        order.status = 'paid';
+        order.paidAt = payment.paid_at || new Date().toISOString();
+        order.tickets = Array.from({ length:order.quantity }, () => ({
+          code:'GLR-' + encodeTicketPart(randomBytes(5))
+        }));
+        order.emailStatus = 'pending';
+      }
+    });
+  }
+
+  await sendTicketEmail(reference);
+  const finalOrder = (await readOrders()).find(order => order.reference === reference);
+  if (!finalOrder) throw new Error('Order not found');
+  return getPublicOrder(finalOrder);
+}
+function matchesHexSignature(expected, signature) {
+  if (!/^[0-9a-f]{128}$/i.test(signature || '')) return false;
+  const received = Buffer.from(signature, 'hex');
+  return received.length === expected.length && timingSafeEqual(expected, received);
+}
+function validPaystackWebhook(req, raw) {
+  const signingSecret = process.env.PAYSTACK_WEBHOOK_SECRET || '';
+  const signedHeader = req.headers['paystack-signature'];
+  if (signingSecret && typeof signedHeader === 'string') {
+    const fields = signedHeader.split(',').map(value => value.trim());
+    const timeText = (fields.find(value => value.startsWith('t=')) || '').slice(2);
+    const timestamp = Number(timeText);
+    if (!Number.isFinite(timestamp) || Math.abs(Date.now() / 1000 - timestamp) > 300) return false;
+    const candidates = fields.filter(value => value.startsWith('v1=')).map(value => value.slice(3).split(':').at(-1));
+    const expected = createHmac('sha512', signingSecret).update(String(timestamp) + '.').update(raw).digest();
+    return candidates.some(value => matchesHexSignature(expected, value));
+  }
+  const legacy = req.headers['x-paystack-signature'];
+  const secretKey = process.env.PAYSTACK_SECRET_KEY || '';
+  if (secretKey && typeof legacy === 'string') {
+    return matchesHexSignature(createHmac('sha512', secretKey).update(raw).digest(), legacy);
+  }
+  return false;
+}
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url, 'http://localhost');
+  try {
+    if (url.pathname === '/api/paystack/initialize' && req.method === 'POST') {
+      if (!hasPaystackSecret()) return sendJson(res, 503, { error:'Paystack checkout needs a server secret key.' });
+      const body = await readJson(req);
+      const name = String(body.name || '').trim().replace(/\s+/g, ' ');
+      const email = String(body.email || '').trim().toLowerCase();
+      const quantity = Number(body.quantity);
+      if (name.length < 2 || name.length > 100) return sendJson(res, 400, { error:'Enter your full name.' });
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return sendJson(res, 400, { error:'Enter a valid email address.' });
+      if (!Number.isInteger(quantity) || quantity < 1 || quantity > 10) return sendJson(res, 400, { error:'Choose between 1 and 10 tickets.' });
+
+      const reference = 'GLR-' + Date.now() + '-' + randomBytes(8).toString('hex');
+      const amountPesewas = ticketPricePesewas * quantity;
+      const payment = await paystackRequest('/transaction/initialize', 'POST', {
+        email,
+        amount:amountPesewas,
+        currency,
+        reference,
+        callback_url:publicSiteUrl + '/checkout-details.html',
+        metadata:JSON.stringify({
+          event:'Great Leraticans Party',
+          name,
+          quantity,
+          unit_price_ghs:100
+        })
+      });
+      if (!payment.access_code || !payment.authorization_url || !payment.authorization_url.startsWith('https://checkout.paystack.com/')) {
+        throw new Error('Invalid Paystack checkout response');
+      }
+      await updateOrders(orders => {
+        orders.push({
+          reference, name, email, quantity, amountPesewas,
+          status:'pending', createdAt:new Date().toISOString(), tickets:[]
+        });
+      });
+      return sendJson(res, 200, { accessCode:payment.access_code, authorizationUrl:payment.authorization_url, reference });
+    }
+
+    if (url.pathname === '/api/paystack/verify' && req.method === 'GET') {
+      if (!hasPaystackSecret()) return sendJson(res, 503, { error:'Paystack checkout needs a server secret key.' });
+      const reference = String(url.searchParams.get('reference') || '');
+      if (!/^[A-Za-z0-9.=-]{8,100}$/.test(reference)) return sendJson(res, 400, { error:'Invalid payment reference.' });
+      return sendJson(res, 200, await verifyAndIssue(reference));
+    }
+
+    if (url.pathname === '/api/paystack/webhook' && req.method === 'POST') {
+      const raw = await readBody(req, 1024 * 1024);
+      if (!validPaystackWebhook(req, raw)) return sendJson(res, 401, { error:'Invalid webhook signature.' });
+      let event;
+      try { event = JSON.parse(raw.toString('utf8')); }
+      catch { return sendJson(res, 400, { error:'Invalid webhook payload.' }); }
+      sendJson(res, 200, { received:true });
+      if (event.event === 'charge.success' && event.data?.reference) {
+        verifyAndIssue(String(event.data.reference)).catch(error => console.error('Paystack fulfillment failed:', error.message));
+      }
+      return;
+    }
+
+    if (url.pathname.startsWith('/api/')) return sendJson(res, 404, { error:'API route not found.' });
+    if (req.method !== 'GET' && req.method !== 'HEAD') return sendJson(res, 405, { error:'Method not allowed.' });
+    let pathname = decodeURIComponent(url.pathname);
+    if (pathname.startsWith('/.') || pathname.startsWith('/data/')) {
+      res.writeHead(404, { 'Content-Type':'text/plain; charset=utf-8', 'Cache-Control':'no-store' });
+      return res.end('Not found');
+    }
+    if (pathname === '/') pathname = '/index.html';
+    const file = resolve(root, '.' + pathname);
+    if (file !== root && !file.startsWith(root + sep)) throw new Error('Invalid path');
+    const body = await readFile(file);
+    res.writeHead(200, {
+      'Content-Type':contentTypes[extname(file).toLowerCase()] || 'application/octet-stream',
+      'Cache-Control':extname(file) === '.html' ? 'no-cache' : 'public, max-age=3600',
+      'X-Content-Type-Options':'nosniff'
+    });
+    if (req.method === 'HEAD') return res.end();
+    res.end(body);
+  } catch (error) {
+    const status = error.message === 'Order not found' ? 404 : error.message === 'Request body too large' ? 413 : 500;
+    if (url.pathname.startsWith('/api/')) {
+      console.error('API request failed:', url.pathname, error.message);
+      const message = status === 404 ? 'Payment order not found.' : status === 413 ? 'Request is too large.' : 'Unable to complete this request right now.';
+      return sendJson(res, status, { error:message });
+    }
+    res.writeHead(404, { 'Content-Type':'text/plain; charset=utf-8' });
+    res.end('Not found');
+  }
+});
+server.listen(port, () => console.log('Great Leraticans server listening at ' + publicSiteUrl));
+
+
+
+
+
+
+

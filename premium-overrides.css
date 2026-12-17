@@ -1,0 +1,11 @@
+﻿.hero h1{display:flex;flex-direction:column;width:fit-content;font-size:clamp(100px,14vw,185px);line-height:.78;letter-spacing:-.065em}
+.hero-lerato{color:var(--yellow)}
+.hero-home{color:var(--paper);font-size:.78em;line-height:.9;letter-spacing:-.045em;margin-left:9vw}
+.hero-coming{color:var(--paper);font-size:.68em;line-height:1.05;letter-spacing:-.025em}
+.hero-dot{color:var(--orange)}
+@media(max-width:900px){.hero h1{font-size:clamp(110px,19vw,190px)}}
+@media(max-width:640px){.hero h1{font-size:clamp(92px,22vw,138px);line-height:.8}.hero-home{margin-left:6vw}.hero-coming{font-size:.65em}}
+
+.hero-topline{display:none}
+
+.story-grid h2,.section-title h2,.giving-copy h2,.join-copy h2,.vendors h2{line-height:.94}

@@ -1,0 +1,62 @@
+﻿const menuToggle=document.querySelector('#menuToggle');
+const nav=document.querySelector('#nav');
+function setMenuOpen(open){menuToggle.setAttribute('aria-expanded',String(open));menuToggle.setAttribute('aria-label',open?'Close menu':'Open menu');nav.classList.toggle('open',open);document.body.classList.toggle('menu-open',open);if(open)nav.querySelector('.nav-item')?.focus({preventScroll:true});else menuToggle.focus({preventScroll:true})}
+menuToggle.addEventListener('click',()=>setMenuOpen(menuToggle.getAttribute('aria-expanded')!=='true'));
+nav.querySelectorAll('a').forEach(link=>link.addEventListener('click',()=>setMenuOpen(false)));
+document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menuToggle.getAttribute('aria-expanded')==='true')setMenuOpen(false)});
+const dialog=document.querySelector('#joinDialog');
+document.querySelectorAll('[data-open-signup]').forEach(button=>button.addEventListener('click',()=>dialog.showModal()));
+dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close()});
+document.querySelector('#joinForm').addEventListener('submit',event=>{event.preventDefault();document.querySelector('#joinMessage').textContent='Thanks for raising your hand. We will share reunion updates when details are ready.';event.currentTarget.reset()});
+
+const heroImageSwitch=document.querySelector('#heroImageSwitch');
+const heroPhotos={
+  great:'https://i.pinimg.com/1200x/23/74/c3/2374c3acf31188f6316595f45c0ec7f7.jpg',
+  back:'https://i.pinimg.com/1200x/0c/34/62/0c346206b303f552657d2b8d31344e2a.jpg',
+  together:'https://images.unsplash.com/photo-1761585501103-94949ce68281?auto=format&fit=crop&w=2200&q=88'
+};
+Object.values(heroPhotos).forEach(src=>{const image=new Image();image.src=src});
+const heroTriggers=[...document.querySelectorAll('[data-hero-image]')];
+function showHeroPhoto(key){if(!heroImageSwitch||!heroPhotos[key])return;heroImageSwitch.style.backgroundImage=`url("${heroPhotos[key]}")`;document.querySelector('.hero')?.setAttribute('data-photo-active','true');heroTriggers.forEach(button=>button.classList.toggle('is-active',button.dataset.heroImage===key))}
+function resetHeroPhoto(){document.querySelector('.hero')?.removeAttribute('data-photo-active');heroTriggers.forEach(button=>button.classList.remove('is-active'))}
+heroTriggers.forEach(trigger=>{
+  trigger.addEventListener('pointerenter',()=>showHeroPhoto(trigger.dataset.heroImage));
+  trigger.addEventListener('focus',()=>showHeroPhoto(trigger.dataset.heroImage));
+  trigger.addEventListener('pointerleave',event=>{if(!event.relatedTarget?.closest?.('[data-hero-image]'))resetHeroPhoto()});
+  trigger.addEventListener('blur',event=>{if(!event.relatedTarget?.closest?.('[data-hero-image]'))resetHeroPhoto()});
+});
+
+
+
+
+
+const eventCountdowns = [...document.querySelectorAll("[data-event-countdown]")];
+if (eventCountdowns.length) {
+  const updateCountdowns = () => {
+    const now = Date.now();
+    eventCountdowns.forEach(eventCountdown => {
+      const targetTime = new Date(eventCountdown.dataset.target).getTime();
+      let remaining = Math.max(0, targetTime - now);
+      const fields = {
+        days:eventCountdown.querySelector("[data-countdown-days]"),
+        hours:eventCountdown.querySelector("[data-countdown-hours]"),
+        minutes:eventCountdown.querySelector("[data-countdown-minutes]"),
+        seconds:eventCountdown.querySelector("[data-countdown-seconds]")
+      };
+      const days = Math.floor(remaining / 86400000);
+      remaining %= 86400000;
+      const hours = Math.floor(remaining / 3600000);
+      remaining %= 3600000;
+      const minutes = Math.floor(remaining / 60000);
+      const seconds = Math.floor((remaining % 60000) / 1000);
+      fields.days.textContent = String(days);
+      fields.hours.textContent = String(hours).padStart(2, "0");
+      fields.minutes.textContent = String(minutes).padStart(2, "0");
+      fields.seconds.textContent = String(seconds).padStart(2, "0");
+      const message = eventCountdown.querySelector("[data-countdown-message]");
+      if (targetTime <= now && message) message.textContent = "The party is here. Let the celebration begin.";
+    });
+  };
+  updateCountdowns();
+  setInterval(updateCountdowns, 1000);
+}

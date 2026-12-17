@@ -1,0 +1,8 @@
+const guessButton=document.querySelector('#guessButton');
+if(guessButton){
+  document.body.insertAdjacentHTML('beforeend',`<dialog id="guessDialog"><form method="dialog" class="dialog-close-form"><button class="dialog-x" aria-label="Close">×</button></form><p class="eyebrow">GREAT LERATICANS · REUNION EDITION</p><h2>THINK YOU<br><span>KNOW?</span></h2><p class="dialog-copy">Lock in your Lerato reunion guesses. We’ll share the answers and highlights with the alumni crew.</p><form id="guessForm" class="form"><label for="guess-name">YOUR NAME</label><input id="guess-name" name="name" placeholder="What should we call you?" required><label for="guess-year">YEAR / CLASS</label><input id="guess-year" name="year" placeholder="Your Lerato years" required><label for="guess-one">WHO WILL BE FIRST ON THE DANCE FLOOR?</label><input id="guess-one" name="guess1" placeholder="Lock in your guess" required><label for="guess-two">WHICH SONG WILL BRING EVERYONE TOGETHER?</label><input id="guess-two" name="guess2" placeholder="Lock in your guess" required><button class="submit-button">LOCK IN MY GUESSES <span>↗</span></button></form><p id="guessMessage" class="form-message" role="status"></p></dialog>`);
+  const guessDialog=document.querySelector('#guessDialog');
+  guessButton.addEventListener('click',()=>guessDialog.showModal());
+  guessDialog.addEventListener('click',event=>{if(event.target===guessDialog)guessDialog.close()});
+  document.querySelector('#guessForm').addEventListener('submit',event=>{event.preventDefault();document.querySelector('#guessMessage').textContent='Your guesses are locked in. Thanks for bringing the Lerato memories!';event.currentTarget.reset()});
+}

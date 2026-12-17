@@ -1,0 +1,206 @@
+﻿/* Mobile-first finishing pass for the Lerato home, ticket and checkout pages. */
+:where(img,svg,video,canvas){max-width:100%}
+html{scroll-padding-top:12px}
+@media(max-width:760px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .section-shell{width:min(100% - 36px,600px)}
+  .header{height:68px;padding:0 16px}
+  .logo-art{width:77px}
+  .logo-art b{font-size:14px}
+  .logo-art strong{font-size:19px}
+  .logo-art small{font-size:5px}
+  .top-ticket{margin-right:12px;font-size:11px}
+  .menu-toggle{position:relative;z-index:34;width:48px;height:48px;flex:0 0 48px}
+  .nav{position:fixed;z-index:32;inset:0;width:100%;max-height:0;min-height:0;padding:0 20px;overflow:hidden}
+  .nav.open{max-height:100svh;min-height:100svh;padding:86px 20px 24px;overflow-y:auto;overscroll-behavior:contain}
+  .nav-main{grid-template-columns:1fr;gap:21px}
+  .nav-links{gap:3px}
+  .nav a.nav-item{min-height:52px;grid-template-columns:27px minmax(0,1fr);gap:10px;padding:7px 0}
+  .nav a.nav-item span{font-size:clamp(34px,9vw,54px);white-space:normal;line-height:.98}
+  .nav-bottom{margin-top:16px;gap:12px}
+  .nav a.nav-view-tickets{min-height:48px}
+  .nav-image{width:100%;max-width:none;max-height:none;min-height:170px;aspect-ratio:1.7/1}
+  .hero{height:100svh;min-height:650px}
+  .hero-content{padding:102px 16px 94px}
+  .hero-meta{max-width:290px;margin:0 auto 30px;font-size:8px;line-height:1.6}
+  .hero-date{margin-bottom:15px;padding:8px 13px;font-size:9px}
+  .hero h1{max-width:100%;font-size:clamp(58px,18vw,112px);line-height:.82;letter-spacing:-.075em}
+  .hero-great{font-size:.48em}
+  .hero-together{font-size:.63em;letter-spacing:-.075em}
+  .hero-foot{flex-direction:column;gap:11px;margin-top:20px}
+  .hero-button{width:min(260px,88vw);min-width:0;min-height:52px;padding:10px 12px 10px 18px}
+  .hero-foot>span{max-width:290px;font-size:8px;line-height:1.5;text-align:center}
+  .hero-mark{top:16%;right:17px;width:50px;height:50px;font-size:11px}
+  .hero-mark span{font-size:5px}
+  .hero-countdown{left:12px;bottom:12px}
+  .hero-countdown .event-countdown-units{gap:4px}
+  .hero-countdown .event-countdown-units>div,.hero-countdown .event-countdown-units>div:first-child{min-width:43px;padding:6px 4px}
+  .hero-countdown .event-countdown-units strong{font-size:20px}
+  .hero-scroll{bottom:18px;font-size:6px}
+  .gathering{padding:56px 0 48px}
+  .section-kicker{display:flex;flex-wrap:wrap;gap:8px 14px;font-size:8px;line-height:1.4}
+  .gathering-title{grid-template-columns:1fr;grid-template-rows:auto;gap:10px;padding:28px 0 22px}
+  .gathering-title .eyebrow{grid-column:auto;margin:0}
+  .gathering-title h2{font-size:clamp(42px,12.8vw,70px);line-height:.92;overflow-wrap:anywhere}
+  .gathering-title>p:last-child{justify-self:start;max-width:100%;margin:0;font-size:14px;line-height:1.5}
+  .album-grid{grid-template-columns:1fr;gap:14px}
+  .album{min-height:300px;grid-template-columns:minmax(110px,.78fr) minmax(0,1.22fr)}
+  .album-art{min-height:300px}
+  .album-orbit,.party-sun{width:110px;height:110px}
+  .album-initial{font-size:110px}
+  .album-copy{padding:15px 13px 13px}
+  .album-top,.album-foot{font-size:8px;line-height:1.4}
+  .album-copy h3{margin:13px 0 8px;font-size:clamp(21px,6.5vw,28px);line-height:.98}
+  .album-copy p{font-size:11px;line-height:1.5}
+  .album-tracks{margin-top:5px}
+  .album-tracks span{gap:5px;padding:7px 0;font-size:8px;line-height:1.35}
+  .album-foot{padding-top:12px}
+  .guess-button{width:100%;min-height:50px;padding:12px 14px;font-size:9px;line-height:1.45;white-space:normal}
+  .experience{padding:62px 0 65px}
+  .experience .section-shell{width:min(100% - 36px,600px)}
+  .experience-head{display:block;margin-bottom:20px}
+  .experience-head .eyebrow{font-size:8px;line-height:1.5}
+  .experience-head h2{font-size:clamp(34px,9vw,48px);line-height:1}
+  .experience-head>p{max-width:330px;margin:9px 0 0;font-size:13px;line-height:1.5}
+  .experience-cards{grid-template-columns:1fr;gap:15px}
+  .experience-card,.experience-card:nth-child(2),.experience-card:nth-child(3){grid-template-columns:1fr;min-height:0;transform:none}
+  .experience-image{height:230px;min-height:210px}
+  .experience-ticket{min-height:220px;padding:18px}
+  .experience-ticket .ticket-meta{font-size:8px}
+  .experience-ticket h3{font-size:clamp(28px,8vw,38px);line-height:.98}
+  .experience-ticket p{max-width:100%;font-size:12px;line-height:1.55}
+  .join{padding:58px 0 60px}
+  .join-inner{grid-template-columns:1fr;gap:26px}
+  .join-heading .eyebrow{font-size:8px}
+  .join-heading h2{font-size:clamp(68px,18vw,104px);line-height:.82}
+  .join-heading>p:last-child{max-width:360px;font-size:14px;line-height:1.55}
+  .event-facts{grid-template-columns:1fr;gap:0}
+  .event-facts>div{padding:13px 0;border-bottom:1px solid #fff3}
+  .event-facts span{font-size:9px}
+  .event-facts b{font-size:12px;line-height:1.5;overflow-wrap:anywhere}
+  .pass-grid{grid-template-columns:1fr;gap:12px}
+  .pass-card{min-height:0;padding:20px}
+  .pass-card h3{font-size:clamp(35px,10vw,48px);line-height:.92}
+  .pass-card p{font-size:12px;line-height:1.55}
+  .section-countdown{margin-top:17px}
+  .footer{min-height:0;padding:52px 18px 20px}
+  .footer-content{width:min(100%,600px);grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 16px;padding:30px 0 0}
+  .footer-content>.footer-brand{grid-column:1/-1;grid-row:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:18px}
+  .footer-logo{width:130px}
+  .footer-logo span{font-size:23px}
+  .footer-logo b{font-size:33px}
+  .footer-logo small{font-size:6px}
+  .footer-socials{gap:11px}
+  .footer-socials>.social-icon{width:36px;height:40px}
+  .footer-content>.footer-tickets,.footer-content>.footer-explore{grid-column:auto;grid-row:auto}
+  .footer-content>.footer-contact{grid-column:1/-1;grid-row:auto;font-style:normal}
+  .footer-column-title{margin:0 0 9px;font-size:11px;letter-spacing:.12em}
+  .footer-view-tickets{min-height:46px;padding:0 13px;font-size:11px}
+  .footer-content nav{gap:9px;font-size:12px}
+  .footer-contact a{font-size:12px;overflow-wrap:anywhere}
+  .footer-content>.footer-tagline{grid-column:1/-1;grid-row:auto;margin:0;font-size:clamp(24px,7vw,38px);line-height:1}
+  .footer-content>.copyright{grid-column:1/-1;grid-row:auto;font-size:8px;line-height:1.5}
+  .purchase-header{height:62px;padding:0 17px}
+  .purchase-logo{font-size:12px}
+  .purchase-header>a:last-child{font-size:10px}
+  .ticket-shop{width:min(100% - 32px,520px);padding:18px 0 30px}
+  .ticket-product{grid-template-columns:minmax(0,1fr);gap:22px}
+  .ticket-poster{width:min(100%,390px);height:auto;max-height:none;aspect-ratio:.72/1;justify-self:center}
+  .ticket-poster>img{object-fit:contain}
+  .ticket-poster-inner{padding:17px}
+  .ticket-poster-message{padding-bottom:14px}
+  .ticket-poster-message h2{font-size:clamp(46px,13vw,68px);line-height:.86}
+  .ticket-poster-message>p{font-size:9px}
+  .ticket-product-info{width:100%;min-width:0;padding:0}
+  .ticket-shop-kicker{font-size:8px;letter-spacing:.11em;line-height:1.5}
+  .ticket-product-info h1{font-size:clamp(37px,10vw,52px);line-height:.98;overflow-wrap:anywhere}
+  .ticket-product-intro{font-size:14px;line-height:1.6}
+  .ticket-event-details{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:18px;padding:11px 0}
+  .ticket-event-details>div{min-width:0;grid-template-columns:34px minmax(0,1fr);gap:7px}
+  .ticket-detail-icon{width:34px;height:34px}
+  .ticket-event-details p{min-width:0}
+  .ticket-event-details strong{font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+  .ticket-event-details em{font-size:9px;line-height:1.4;overflow-wrap:anywhere}
+  .ticket-type-row{align-items:center;gap:9px;padding:14px 10px}
+  .ticket-type-info{min-width:0}
+  .ticket-type-name{font-size:14px}
+  .ticket-type-description{max-width:none;font-size:10px;line-height:1.4}
+  .ticket-type-price{font-size:17px}
+  .ticket-quantity{gap:3px}
+  .ticket-quantity button{width:44px;height:44px;flex:0 0 44px;font-size:18px}
+  .ticket-quantity input{width:30px;min-height:42px;font-size:15px}
+  .ticket-order-total{gap:8px;margin-top:13px}
+  .ticket-order-total strong{font-size:clamp(23px,7vw,30px)}
+  .ticket-continue{min-height:56px;padding:0 14px;font-size:10px;line-height:1.35}
+  .ticket-shop-footnote,.ticket-shop-help{font-size:10px;line-height:1.55}
+  .purchase-page:not(.ticket-issued) main{width:min(100% - 34px,560px);margin:0 auto}
+  .checkout-heading{width:100%;margin:25px 0 21px}
+  .checkout-heading>p{font-size:8px;line-height:1.5}
+  .checkout-heading h1{font-size:clamp(34px,9.5vw,46px);line-height:1}
+  .purchase-page:not(.ticket-issued) .purchase-content.checkout-layout{grid-template-columns:minmax(0,1fr);gap:11px;margin-bottom:18px}
+  .checkout-order-summary{padding:20px 17px;border-radius:14px}
+  .checkout-order-event{gap:12px;margin:17px 0 18px;padding:11px}
+  .checkout-order-event img{width:64px;height:82px;flex-basis:64px}
+  .checkout-order-event strong{font-size:14px;line-height:1.3}
+  .checkout-order-event small{font-size:10px;line-height:1.4}
+  .checkout-summary-line{gap:10px;padding:14px 0}
+  .checkout-summary-line>strong{font-size:clamp(23px,7vw,30px)}
+  .checkout-order-includes{font-size:10px;line-height:1.55}
+  .checkout-order-note{padding-top:16px;font-size:10px}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card{align-self:stretch;padding:17px 0 24px}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card .checkout-panel-title{font-size:clamp(29px,8vw,36px)}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card .checkout-panel-copy{font-size:13px;line-height:1.55}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card .ticket-checkout-form{gap:15px;margin-top:19px}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card .ticket-checkout-form label{font-size:10px}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card .ticket-checkout-form input:not([type=hidden]){min-height:56px;font-size:16px}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card .purchase-checkout{min-height:58px;padding:12px 15px;font-size:10px;line-height:1.4}
+  .purchase-page:not(.ticket-issued) .checkout-contact-card .purchase-footnote{font-size:10px!important;line-height:1.5}
+  .purchase-page:not(.ticket-issued) .purchase-help{width:100%;margin:0 auto 32px;font-size:11px;line-height:1.55}
+  body.ticket-issued main{width:calc(100% - 28px);margin:20px auto 28px;display:block}
+  body.ticket-issued .ticket-confirmation{width:100%;padding:20px 0}
+  body.ticket-issued .ticket-confirmation h2{font-size:clamp(29px,8vw,38px);line-height:1.05}
+  body.ticket-issued .ticket-confirmation>p:not(.purchase-eyebrow){font-size:13px;line-height:1.55}
+  body.ticket-issued .ticket-code-list{grid-template-columns:minmax(0,1fr);gap:12px;margin:18px 0}
+  body.ticket-issued .ticket-code-card{grid-template-columns:minmax(0,1fr);min-height:0;border-radius:14px}
+  body.ticket-issued .ticket-card-main{padding:17px 15px;gap:13px}
+  body.ticket-issued .ticket-card-side{min-height:140px}
+  body.ticket-issued .ticket-print{width:100%;min-height:52px}
+  .gathering-panel-inner{width:calc(100% - 32px);padding:66px 0 26px}
+  .gathering-panel-layout{grid-template-columns:minmax(0,1fr);gap:18px}
+  .gathering-panel-copy h3{font-size:clamp(32px,9vw,46px);line-height:.98}
+  .gathering-panel-description{font-size:13px;line-height:1.55}
+  .gathering-panel-points li{font-size:10px;line-height:1.45}
+  .gathering-panel-gallery{height:auto;min-height:0;grid-template-columns:1.08fr .92fr;grid-template-rows:clamp(115px,36vw,180px) clamp(115px,36vw,180px);gap:8px}
+  .gathering-gallery-main{grid-row:1/3}
+  .gathering-panel-gallery figcaption{font-size:8px;line-height:1.35}
+}
+@media(max-width:380px){
+  .section-shell,.experience .section-shell{width:calc(100% - 28px)}
+  .header{padding:0 12px}
+  .top-ticket{margin-right:8px;font-size:10px}
+  .hero-content{padding-right:12px;padding-left:12px}
+  .hero h1{font-size:clamp(55px,17.5vw,68px)}
+  .hero-meta{max-width:255px;font-size:7px}
+  .hero-countdown{left:8px;bottom:10px}
+  .hero-countdown .event-countdown-units>div,.hero-countdown .event-countdown-units>div:first-child{min-width:39px;padding:6px 3px}
+  .album{grid-template-columns:minmax(98px,.72fr) minmax(0,1.28fr);min-height:280px}
+  .album-art{min-height:280px}
+  .album-copy{padding:13px 10px 11px}
+  .album-copy h3{font-size:21px}
+  .album-copy p{font-size:10px}
+  .album-tracks span{font-size:7px}
+  .ticket-shop{width:calc(100% - 26px)}
+  .ticket-event-details{gap:6px}
+  .ticket-event-details>div{grid-template-columns:30px minmax(0,1fr);gap:5px}
+  .ticket-detail-icon{width:30px;height:30px}
+  .ticket-event-details strong{font-size:10px}
+  .ticket-event-details em{font-size:8px}
+  .ticket-type-row{padding:12px 8px}
+  .ticket-type-description{font-size:9px}
+  .ticket-quantity{gap:1px}
+  .ticket-quantity button{width:40px;height:42px;flex-basis:40px}
+  .ticket-quantity input{width:25px}
+  .purchase-page:not(.ticket-issued) main{width:calc(100% - 28px)}
+  .footer-content{column-gap:12px}
+  .footer-view-tickets{font-size:10px}
+}

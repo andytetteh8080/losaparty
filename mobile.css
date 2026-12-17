@@ -408,6 +408,44 @@ html{scroll-padding-top:12px}
   }
 }
 
+/* Soft, abstract Lerato-inspired artwork behind the gathering section. */
+.gathering {
+  position: relative;
+  isolation: isolate;
+}
+
+.gathering::before {
+  position: absolute;
+  z-index: 0;
+  top: 0;
+  right: 0;
+  width: min(48vw, 640px);
+  height: 100%;
+  background: url("/lerato-pattern.svg") right center / cover no-repeat;
+  content: "";
+  filter: blur(13px);
+  opacity: .36;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 34%);
+}
+
+.gathering > .section-shell {
+  position: relative;
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .gathering::before {
+    right: -26%;
+    width: 112vw;
+    opacity: .29;
+    filter: blur(11px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 3%, #000 44%);
+    mask-image: linear-gradient(90deg, transparent 3%, #000 44%);
+  }
+}
+
 /* Mobile buttons: centre their labels, keep the type readable, and make the footer CTA green. */
 @media(max-width:760px){
   .hero-button,

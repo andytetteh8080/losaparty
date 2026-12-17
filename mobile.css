@@ -365,10 +365,10 @@ html{scroll-padding-top:12px}
   .footer-content>.copyright{border-top:0;padding-top:0}
 }
 
-/* Make the physical ticket numbers fill the screen on phones: big, bold and never clipped. */
-@media (max-width: 640px) {
+/* Make the physical ticket numbers fill the width on phones and small tablets: big, bold, one line. */
+@media (max-width: 900px) {
   .ticket-contact-inner {
-    padding: 34px 14px 40px;
+    padding: clamp(34px, 5vw, 56px) clamp(14px, 4vw, 40px) clamp(40px, 6vw, 64px);
   }
 
   .ticket-contact-list article {
@@ -384,12 +384,12 @@ html{scroll-padding-top:12px}
     width: 100%;
     color: #171612;
     font-family: var(--display);
-    font-size: clamp(46px, 16vw, 82px) !important;
-    font-weight: 800;
+    font-size: clamp(46px, 15.5vw, 110px) !important;
+    font-weight: 800 !important;
     line-height: .98;
-    letter-spacing: -.03em !important;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    letter-spacing: -.04em !important;
+    white-space: nowrap;
+    overflow-wrap: normal;
     font-variant-numeric: tabular-nums;
   }
 
